@@ -72,8 +72,8 @@ struct `Head Tests` {
     }
 
     @Test
-    func `Flags option set`() {
-        let flags: ISO.`14496`.`22`.HeadTable.Flags = [.baselineAtY0, .leftSidebearingAtX0]
+    func `Options option set`() {
+        let flags: ISO.`14496`.`22`.HeadTable.Options = [.baselineAtY0, .leftSidebearingAtX0]
         #expect(flags.contains(.baselineAtY0))
         #expect(flags.contains(.leftSidebearingAtX0))
         #expect(!flags.contains(.instructionsDependOnPointSize))
@@ -240,7 +240,7 @@ private enum Fixture {
         )
     }
 
-    static func serialized(_ characters: Set<Character>) throws -> [Byte] {
+    static func serialized(_ characters: Set<Character>) throws(ISO.`14496`.`22`.FontSubsetter.SubsetError) -> [Byte] {
         try ISO.`14496`.`22`.FontSubsetter(fontFile: font).subset(characters: characters)
     }
 

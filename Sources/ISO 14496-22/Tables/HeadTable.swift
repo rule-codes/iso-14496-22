@@ -12,7 +12,7 @@ extension ISO.`14496`.`22` {
 
         public let magicNumber: UInt32
 
-        public let flags: Flags
+        public let flags: Options
 
         public let unitsPerEm: UInt16
 
@@ -44,7 +44,7 @@ extension ISO.`14496`.`22` {
             fontRevision: Fixed = Fixed(integer: 1, fraction: 0),
             checksumAdjustment: UInt32 = 0,
             magicNumber: UInt32 = 0x5F0F_3CF5,
-            flags: Flags = [],
+            flags: Options = [],
             unitsPerEm: UInt16 = 1000,
             created: Int64 = 0,
             modified: Int64 = 0,

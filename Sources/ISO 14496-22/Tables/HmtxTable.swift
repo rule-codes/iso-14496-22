@@ -19,8 +19,8 @@ extension ISO.`14496`.`22`.HmtxTable {
         let index = Int(glyphIndex)
         if index < hMetrics.count {
             return hMetrics[index].advanceWidth
-        } else if !hMetrics.isEmpty {
-            return hMetrics[hMetrics.count - 1].advanceWidth
+        } else if let last = hMetrics.last {
+            return last.advanceWidth
         }
         return 0
     }

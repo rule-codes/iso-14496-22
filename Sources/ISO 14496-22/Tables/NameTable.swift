@@ -39,12 +39,18 @@ extension ISO.`14496`.`22`.NameTable {
 
     public var description: String? { strings[.description] }
 
+    // swift-linter:disable:next raw concept
+    // REASON: OpenType name ID 11, the text the font holds, kept as written and not checked as a URI; RFC_3986.URI is in ietf-rfc-3986, a layer above this package.
     public var vendorURL: String? { strings[.vendorURL] }
 
+    // swift-linter:disable:next raw concept
+    // REASON: OpenType name ID 12, the text the font holds, kept as written and not checked as a URI; RFC_3986.URI is in ietf-rfc-3986, a layer above this package.
     public var designerURL: String? { strings[.designerURL] }
 
     public var license: String? { strings[.license] }
 
+    // swift-linter:disable:next raw concept
+    // REASON: OpenType name ID 14, the text the font holds, kept as written and not checked as a URI; RFC_3986.URI is in ietf-rfc-3986, a layer above this package.
     public var licenseURL: String? { strings[.licenseURL] }
 
     public var typographicFamily: String? { strings[.typographicFamily] }

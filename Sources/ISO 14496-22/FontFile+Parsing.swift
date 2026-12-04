@@ -91,7 +91,7 @@ extension ISO.`14496`.`22`.FontFile {
             fontRevision: ISO.`14496`.`22`.Fixed(rawValue: readInt32(data, at: o + 4)),
             checksumAdjustment: readUInt32(data, at: o + 8),
             magicNumber: readUInt32(data, at: o + 12),
-            flags: ISO.`14496`.`22`.HeadTable.Flags(rawValue: readUInt16(data, at: o + 16)),
+            flags: ISO.`14496`.`22`.HeadTable.Options(rawValue: readUInt16(data, at: o + 16)),
             unitsPerEm: readUInt16(data, at: o + 18),
             created: readInt64(data, at: o + 20),
             modified: readInt64(data, at: o + 28),
@@ -395,13 +395,13 @@ extension ISO.`14496`.`22`.FontFile {
 
         var mapping: [UInt32: UInt16] = [:]
 
-        for i in 0..<segCount {
+        let segments = (0..<segCount).prefix { i in readUInt16(data, at: startCodeOffset + i * 2) != 0xFFFF }
+
+        segments.forEach { i in
             let endCode = readUInt16(data, at: endCodeOffset + i * 2)
             let startCode = readUInt16(data, at: startCodeOffset + i * 2)
             let idDelta = readInt16(data, at: idDeltaOffset + i * 2)
             let idRangeOffset = readUInt16(data, at: idRangeOffsetOffset + i * 2)
-
-            if startCode == 0xFFFF { break }
 
             (startCode...endCode).forEach { code in
                 let glyphIndex: UInt16
@@ -485,9 +485,9 @@ extension ISO.`14496`.`22`.FontFile {
         var nameRecords: [ISO.`14496`.`22`.NameRecord] = []
         var strings: [ISO.`14496`.`22`.NameID: String] = [:]
 
-        for i in 0..<Int(count) {
-            let recordOffset = o + 6 + i * 12
-            guard recordOffset + 12 <= data.count else { break }
+        let recordOffsets = (0..<Int(count)).lazy.map { o + 6 + $0 * 12 }.prefix { $0 + 12 <= data.count }
+
+        recordOffsets.forEach { recordOffset in
 
             let platformID = readUInt16(data, at: recordOffset)
             let encodingID = readUInt16(data, at: recordOffset + 2)
@@ -496,7 +496,7 @@ extension ISO.`14496`.`22`.FontFile {
             let length = readUInt16(data, at: recordOffset + 8)
             let offset = readUInt16(data, at: recordOffset + 10)
 
-            guard let nameID = ISO.`14496`.`22`.NameID(rawValue: nameIDValue) else { continue }
+            guard let nameID = ISO.`14496`.`22`.NameID(rawValue: nameIDValue) else { return }
 
             let record = ISO.`14496`.`22`.NameRecord(
                 platformID: ISO.`14496`.`22`.PlatformID(rawValue: platformID) ?? .custom,

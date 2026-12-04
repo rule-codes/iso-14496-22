@@ -1,3 +1,6 @@
+internal import Binary
+internal import Byte
+
 extension ISO.`14496`.`22`.HeadTable {
 
     public struct MacStyle: OptionSet, Sendable, Equatable {
@@ -11,17 +14,23 @@ extension ISO.`14496`.`22`.HeadTable {
 
 extension ISO.`14496`.`22`.HeadTable.MacStyle {
 
-    public static let bold = MacStyle(rawValue: 1 << 0)
+    public static let bold = Self(rawValue: 1 << 0)
 
-    public static let italic = MacStyle(rawValue: 1 << 1)
+    public static let italic = Self(rawValue: 1 << 1)
 
-    public static let underline = MacStyle(rawValue: 1 << 2)
+    public static let underline = Self(rawValue: 1 << 2)
 
-    public static let outline = MacStyle(rawValue: 1 << 3)
+    public static let outline = Self(rawValue: 1 << 3)
 
-    public static let shadow = MacStyle(rawValue: 1 << 4)
+    public static let shadow = Self(rawValue: 1 << 4)
 
-    public static let condensed = MacStyle(rawValue: 1 << 5)
+    public static let condensed = Self(rawValue: 1 << 5)
 
-    public static let extended = MacStyle(rawValue: 1 << 6)
+    public static let extended = Self(rawValue: 1 << 6)
+}
+
+extension ISO.`14496`.`22`.HeadTable.MacStyle {
+
+    /// The two bytes of the `head` table's `macStyle` field, most significant first.
+    var bytes: [Byte] { rawValue.bytes(endianness: .big) }
 }

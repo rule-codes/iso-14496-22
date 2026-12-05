@@ -10,76 +10,71 @@ extension ISO.`14496`.`22` {
         public init(fontFile: FontFile) {
             self.fontFile = fontFile
         }
+    }
+}
 
-        public func subset(characters: Set<Character>) throws(SubsetError) -> [Byte] {
-            guard let loca = fontFile.loca, let glyf = fontFile.glyf else {
-                throw SubsetError.missingTables(
-                    "Font missing loca/glyf tables (CFF fonts not supported)"
-                )
-            }
+extension ISO.`14496`.`22`.FontSubsetter {
 
-            var requiredGlyphs = Set<UInt16>()
-
-            requiredGlyphs.insert(0)
-
-            for char in characters {
-                for scalar in char.unicodeScalars {
-                    if let glyphID = fontFile.cmap.glyphIndex(for: scalar.value) {
-                        requiredGlyphs.insert(glyphID)
-                    }
-                }
-            }
-
-            var processed = Set<UInt16>()
-            var toProcess = Array(requiredGlyphs)
-
-            while let glyphID = toProcess.popLast() {
-                guard !processed.contains(glyphID) else { continue }
-                processed.insert(glyphID)
-
-                if let range = loca.glyphRange(for: glyphID) {
-                    let components = glyf.componentGlyphIDs(start: range.start, end: range.end)
-                    for component in components {
-                        if !processed.contains(component) {
-                            requiredGlyphs.insert(component)
-                            toProcess.append(component)
-                        }
-                    }
-                }
-            }
-
-            var sortedGlyphs = Array(requiredGlyphs).sorted()
-            if let zeroIndex = sortedGlyphs.firstIndex(of: 0), zeroIndex != 0 {
-                sortedGlyphs.remove(at: zeroIndex)
-                sortedGlyphs.insert(0, at: 0)
-            }
-
-            var oldToNew = [UInt16: UInt16]()
-            for (newIndex, oldIndex) in sortedGlyphs.enumerated() {
-                oldToNew[oldIndex] = UInt16(newIndex)
-            }
-
-            let (newGlyfData, newLocaOffsets) = buildGlyfAndLoca(
-                sortedGlyphs: sortedGlyphs,
-                oldToNew: oldToNew,
-                loca: loca,
-                glyf: glyf
-            )
-
-            return buildSubsetFont(
-                sortedGlyphs: sortedGlyphs,
-                oldToNew: oldToNew,
-                newGlyfData: newGlyfData,
-                newLocaOffsets: newLocaOffsets,
-                characters: characters
+    public func subset(characters: Set<Character>) throws(SubsetError) -> [Byte] {
+        guard let loca = fontFile.loca, let glyf = fontFile.glyf else {
+            throw SubsetError.missingTables(
+                "Font missing loca/glyf tables (CFF fonts not supported)"
             )
         }
 
-        public enum SubsetError: Swift::Error, Sendable {
-            case missingTables(String)
-            case invalidGlyph(String)
-            case buildFailed(String)
+        var requiredGlyphs = Set<UInt16>()
+
+        requiredGlyphs.insert(0)
+
+        for codePoint in Self.codePoints(of: characters) {
+            if let glyphID = fontFile.cmap.glyphIndex(for: codePoint) {
+                requiredGlyphs.insert(glyphID)
+            }
         }
+
+        var processed = Set<UInt16>()
+        var toProcess = Array(requiredGlyphs)
+
+        while let glyphID = toProcess.popLast() {
+            guard !processed.contains(glyphID) else { continue }
+            processed.insert(glyphID)
+
+            if let range = loca.glyphRange(for: glyphID) {
+                let components = glyf.componentGlyphIDs(start: range.start, end: range.end)
+                for component in components {
+                    if !processed.contains(component) {
+                        requiredGlyphs.insert(component)
+                        toProcess.append(component)
+                    }
+                }
+            }
+        }
+
+        var sortedGlyphs = Array(requiredGlyphs).sorted()
+        if let zeroIndex = sortedGlyphs.firstIndex(of: 0), zeroIndex != 0 {
+            sortedGlyphs.remove(at: zeroIndex)
+            sortedGlyphs.insert(0, at: 0)
+        }
+
+        var oldToNew = [UInt16: UInt16]()
+        for (newIndex, oldIndex) in sortedGlyphs.enumerated() {
+            oldToNew[oldIndex] = UInt16(newIndex)
+        }
+
+        let (newGlyfData, newLocaOffsets) = buildGlyfAndLoca(
+            sortedGlyphs: sortedGlyphs,
+            oldToNew: oldToNew,
+            loca: loca,
+            glyf: glyf
+        )
+
+        return buildSubsetFont(
+            sortedGlyphs: sortedGlyphs,
+            oldToNew: oldToNew,
+            newGlyfData: newGlyfData,
+            newLocaOffsets: newLocaOffsets,
+            characters: characters
+        )
     }
 }
 
@@ -289,7 +284,7 @@ extension ISO.`14496`.`22`.FontSubsetter {
         )
         appendUInt32(&data, 0)
         appendUInt32(&data, head.magicNumber)
-        appendUInt16(&data, head.flags.rawValue)
+        data.append(contentsOf: head.flags.bytes)
         appendUInt16(&data, head.unitsPerEm)
         appendInt64(&data, head.created)
         appendInt64(&data, head.modified)
@@ -297,7 +292,7 @@ extension ISO.`14496`.`22`.FontSubsetter {
         appendInt16(&data, head.yMin)
         appendInt16(&data, head.xMax)
         appendInt16(&data, head.yMax)
-        appendUInt16(&data, head.macStyle.rawValue)
+        data.append(contentsOf: head.macStyle.bytes)
         appendUInt16(&data, head.lowestRecPPEM)
         appendInt16(&data, head.fontDirectionHint)
         appendInt16(&data, useShortLoca ? 0 : 1)
@@ -376,14 +371,11 @@ extension ISO.`14496`.`22`.FontSubsetter {
 
         var glyphByCodePoint: [UInt32: UInt16] = [:]
 
-        for char in characters {
-            for scalar in char.unicodeScalars {
-                let codePoint = scalar.value
-                if let oldGlyph = fontFile.cmap.glyphIndex(for: codePoint),
-                    let newGlyph = oldToNew[oldGlyph]
-                {
-                    glyphByCodePoint[codePoint] = newGlyph
-                }
+        for codePoint in Self.codePoints(of: characters) {
+            if let oldGlyph = fontFile.cmap.glyphIndex(for: codePoint),
+                let newGlyph = oldToNew[oldGlyph]
+            {
+                glyphByCodePoint[codePoint] = newGlyph
             }
         }
 
@@ -425,7 +417,7 @@ extension ISO.`14496`.`22`.FontSubsetter {
                 code == last.endCode + 1,
                 UInt32(glyph) == last.startGlyph + (code - last.startCode)
             {
-                groups[groups.count - 1].endCode = code
+                groups[groups.endIndex - 1].endCode = code
             } else {
                 groups.append((code, code, UInt32(glyph)))
             }
@@ -623,5 +615,15 @@ extension ISO.`14496`.`22`.FontSubsetter {
 
     private func appendInt64(_ data: inout [Byte], _ value: Int64) {
         value.bytes(into: &data, endianness: .big)
+    }
+}
+
+extension ISO.`14496`.`22`.FontSubsetter {
+
+    /// The Unicode scalar values of `characters`, the code points a `cmap` subtable maps to glyphs.
+    private static func codePoints(of characters: Set<Character>) -> [UInt32] {
+        // swift-linter:disable:next string utf8 scanning
+        // REASON: ISO/IEC 14496-22's `cmap` table maps Unicode code points, not UTF-8 bytes, to glyph indices.
+        characters.flatMap { $0.unicodeScalars.map(\.value) }
     }
 }

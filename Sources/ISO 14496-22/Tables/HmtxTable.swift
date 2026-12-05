@@ -12,17 +12,6 @@ extension ISO.`14496`.`22` {
             self.numberOfHMetrics = numberOfHMetrics
         }
     }
-
-    public struct LongHorMetric: Sendable, Equatable {
-        public let advanceWidth: UInt16
-
-        public let leftSideBearing: Int16
-
-        public init(advanceWidth: UInt16, leftSideBearing: Int16) {
-            self.advanceWidth = advanceWidth
-            self.leftSideBearing = leftSideBearing
-        }
-    }
 }
 
 extension ISO.`14496`.`22`.HmtxTable {
@@ -30,8 +19,8 @@ extension ISO.`14496`.`22`.HmtxTable {
         let index = Int(glyphIndex)
         if index < hMetrics.count {
             return hMetrics[index].advanceWidth
-        } else if !hMetrics.isEmpty {
-            return hMetrics[hMetrics.count - 1].advanceWidth
+        } else if let last = hMetrics.last {
+            return last.advanceWidth
         }
         return 0
     }

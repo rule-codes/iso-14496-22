@@ -12,90 +12,6 @@ extension ISO.`14496`.`22` {
             self.strings = strings
         }
     }
-
-    public struct NameRecord: Sendable, Equatable {
-        public let platformID: PlatformID
-
-        public let encodingID: UInt16
-
-        public let languageID: UInt16
-
-        public let nameID: NameID
-
-        public let length: UInt16
-
-        public let stringOffset: UInt16
-
-        public init(
-            platformID: PlatformID,
-            encodingID: UInt16,
-            languageID: UInt16,
-            nameID: NameID,
-            length: UInt16,
-            stringOffset: UInt16
-        ) {
-            self.platformID = platformID
-            self.encodingID = encodingID
-            self.languageID = languageID
-            self.nameID = nameID
-            self.length = length
-            self.stringOffset = stringOffset
-        }
-    }
-
-    public enum NameID: UInt16, Sendable, Equatable, Hashable {
-        case copyright = 0
-
-        case fontFamily = 1
-
-        case fontSubfamily = 2
-
-        case uniqueID = 3
-
-        case fullFontName = 4
-
-        case version = 5
-
-        case postScriptName = 6
-
-        case trademark = 7
-
-        case manufacturer = 8
-
-        case designer = 9
-
-        case description = 10
-
-        case vendorURL = 11
-
-        case designerURL = 12
-
-        case license = 13
-
-        case licenseURL = 14
-
-        case reserved = 15
-
-        case typographicFamily = 16
-
-        case typographicSubfamily = 17
-
-        case compatibleFull = 18
-
-        case sampleText = 19
-
-        case postScriptCID = 20
-
-        case wwsFamily = 21
-
-        case wwsSubfamily = 22
-
-        case lightBackgroundPalette = 23
-
-        case darkBackgroundPalette = 24
-
-        case variationsPostScriptPrefix = 25
-    }
 }
 
 extension ISO.`14496`.`22`.NameTable {
@@ -123,12 +39,18 @@ extension ISO.`14496`.`22`.NameTable {
 
     public var description: String? { strings[.description] }
 
+    // swift-linter:disable:next raw concept
+    // REASON: OpenType name ID 11, the text the font holds, kept as written and not checked as a URI; RFC_3986.URI is in ietf-rfc-3986, a layer above this package.
     public var vendorURL: String? { strings[.vendorURL] }
 
+    // swift-linter:disable:next raw concept
+    // REASON: OpenType name ID 12, the text the font holds, kept as written and not checked as a URI; RFC_3986.URI is in ietf-rfc-3986, a layer above this package.
     public var designerURL: String? { strings[.designerURL] }
 
     public var license: String? { strings[.license] }
 
+    // swift-linter:disable:next raw concept
+    // REASON: OpenType name ID 14, the text the font holds, kept as written and not checked as a URI; RFC_3986.URI is in ietf-rfc-3986, a layer above this package.
     public var licenseURL: String? { strings[.licenseURL] }
 
     public var typographicFamily: String? { strings[.typographicFamily] }

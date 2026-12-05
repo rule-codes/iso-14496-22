@@ -53,7 +53,7 @@ let package = Package(
             name: "ISO 14496-22 Test Support",
             dependencies: [
                 .target(name: "ISO 14496-22"),
-                .product(name: "Byte Test Support", package: "byte"),
+                .product(name: "Byte", package: "byte"),
             ],
             path: "Tests/Support"
         ),

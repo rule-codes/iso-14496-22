@@ -121,8 +121,8 @@ extension ISO.`14496`.`22`.CFF.Charstring {
         let current = ISO.`14496`.`22`.Outline.point(x, y)
         isOpen = false
         guard !subpath.segments.isEmpty else { return }
-        if current != subpath.startPoint {
-            subpath.segments.append(.line(.init(start: current, end: subpath.startPoint)))
+        if current != subpath.start {
+            subpath.segments.append(.line(.init(start: current, end: subpath.start)))
         }
         subpaths.append(subpath)
     }
@@ -131,13 +131,13 @@ extension ISO.`14496`.`22`.CFF.Charstring {
         close()
         x += dx
         y += dy
-        subpaths.append(.init(startPoint: ISO.`14496`.`22`.Outline.point(x, y), segments: [], isClosed: true))
+        subpaths.append(.init(start: ISO.`14496`.`22`.Outline.point(x, y), segments: [], isClosed: true))
         isOpen = true
     }
 
     private mutating func begin() {
         guard !isOpen else { return }
-        subpaths.append(.init(startPoint: ISO.`14496`.`22`.Outline.point(x, y), segments: [], isClosed: true))
+        subpaths.append(.init(start: ISO.`14496`.`22`.Outline.point(x, y), segments: [], isClosed: true))
         isOpen = true
     }
 

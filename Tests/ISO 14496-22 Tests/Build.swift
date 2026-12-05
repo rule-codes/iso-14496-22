@@ -28,7 +28,7 @@ enum Build {
 
     static func describe(_ path: Path) -> [[String]] {
         path.subpaths.map { subpath in
-            ["M \(number(subpath.startPoint.x.underlying)) \(number(subpath.startPoint.y.underlying))"]
+            ["M \(number(subpath.start.x.underlying)) \(number(subpath.start.y.underlying))"]
                 + subpath.segments.map { segment in
                     switch segment {
                     case .line(let line):

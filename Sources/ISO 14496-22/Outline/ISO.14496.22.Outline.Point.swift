@@ -51,7 +51,7 @@ extension ISO.`14496`.`22`.Outline {
         if control != nil || current.position != start.position {
             segments.append(segment(from: current, control: control, to: start))
         }
-        return .init(startPoint: start.position, segments: segments, isClosed: true)
+        return .init(start: start.position, segments: segments, isClosed: true)
     }
 
     private static func segment(from start: Point, control: Point?, to end: Point) -> Geometry<Double, ISO.`14496`.`22`.Unit>.Path.Segment {

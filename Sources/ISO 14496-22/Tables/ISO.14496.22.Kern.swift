@@ -55,7 +55,7 @@ extension ISO.`14496`.`22`.Kern {
             guard extent >= 6 else { throw .invalidData("kern subtable length too small") }
             offset += extent
         }
-        return .init(Double(total))
+        return .quantized(Double(total))
     }
 
     private static func pair(_ bytes: ISO.`14496`.`22`.Bytes, at start: Int, count: Int, key: Int) throws(ISO.`14496`.`22`.FontFile.ParsingError) -> Int? {

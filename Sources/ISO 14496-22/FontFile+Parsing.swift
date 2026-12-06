@@ -203,7 +203,7 @@ extension ISO.`14496`.`22`.FontFile {
         var hMetrics: [ISO.`14496`.`22`.LongHorMetric] = []
         hMetrics.reserveCapacity(nHMetrics)
 
-        (0..<nHMetrics).forEach { i in
+        for i in (0..<nHMetrics) {
             let offset = o + i * 4
             hMetrics.append(
                 ISO.`14496`.`22`.LongHorMetric(
@@ -216,7 +216,7 @@ extension ISO.`14496`.`22`.FontFile {
         var leftSideBearings: [Int16] = []
         if lsbCount > 0 {
             leftSideBearings.reserveCapacity(lsbCount)
-            (0..<lsbCount).forEach { i in
+            for i in (0..<lsbCount) {
                 let offset = o + hMetricsSize + i * 2
                 leftSideBearings.append(readInt16(data, at: offset))
             }
@@ -252,7 +252,7 @@ extension ISO.`14496`.`22`.FontFile {
 
         let recordOffsets = (0..<Int(numTables)).lazy.map { o + 4 + $0 * 8 }.prefix { $0 + 8 <= data.count }
 
-        recordOffsets.forEach { recordOffset in
+        for recordOffset in recordOffsets {
 
             let platformID = readUInt16(data, at: recordOffset)
             let encodingID = readUInt16(data, at: recordOffset + 2)
@@ -331,7 +331,7 @@ extension ISO.`14496`.`22`.FontFile {
 
         var mapping: [UInt32: UInt16] = [:]
 
-        (0..<256).forEach { code in
+        for code in (0..<256) {
             let glyphIndex = UInt16(data[offset + 6 + code].underlying)
             if glyphIndex != 0 {
                 mapping[UInt32(code)] = glyphIndex
@@ -361,7 +361,7 @@ extension ISO.`14496`.`22`.FontFile {
 
         var mapping: [UInt32: UInt16] = [:]
 
-        (0..<entryCount).forEach { i in
+        for i in (0..<entryCount) {
             let glyphIndex = readUInt16(data, at: glyphIdArrayOffset + i * 2)
             if glyphIndex != 0 {
                 mapping[UInt32(firstCode) + UInt32(i)] = glyphIndex
@@ -397,13 +397,13 @@ extension ISO.`14496`.`22`.FontFile {
 
         let segments = (0..<segCount).prefix { i in readUInt16(data, at: startCodeOffset + i * 2) != 0xFFFF }
 
-        segments.forEach { i in
+        for i in segments {
             let endCode = readUInt16(data, at: endCodeOffset + i * 2)
             let startCode = readUInt16(data, at: startCodeOffset + i * 2)
             let idDelta = readInt16(data, at: idDeltaOffset + i * 2)
             let idRangeOffset = readUInt16(data, at: idRangeOffsetOffset + i * 2)
 
-            (startCode...endCode).forEach { code in
+            for code in (startCode...endCode) {
                 let glyphIndex: UInt16
                 if idRangeOffset == 0 {
                     glyphIndex = UInt16(truncatingIfNeeded: Int(code) + Int(idDelta))
@@ -448,13 +448,13 @@ extension ISO.`14496`.`22`.FontFile {
 
         var mapping: [UInt32: UInt16] = [:]
 
-        (0..<Int(numGroups)).forEach { i in
+        for i in (0..<Int(numGroups)) {
             let groupOffset = groupsOffset + i * 12
             let startCharCode = readUInt32(data, at: groupOffset)
             let endCharCode = readUInt32(data, at: groupOffset + 4)
             let startGlyphID = readUInt32(data, at: groupOffset + 8)
 
-            (startCharCode...endCharCode).forEach { code in
+            for code in (startCharCode...endCharCode) {
                 let glyphIndex = UInt16(truncatingIfNeeded: startGlyphID + (code - startCharCode))
                 if glyphIndex != 0 {
                     mapping[code] = glyphIndex
@@ -487,7 +487,7 @@ extension ISO.`14496`.`22`.FontFile {
 
         let recordOffsets = (0..<Int(count)).lazy.map { o + 6 + $0 * 12 }.prefix { $0 + 12 <= data.count }
 
-        recordOffsets.forEach { recordOffset in
+        for recordOffset in recordOffsets {
 
             let platformID = readUInt16(data, at: recordOffset)
             let encodingID = readUInt16(data, at: recordOffset + 2)
@@ -496,7 +496,7 @@ extension ISO.`14496`.`22`.FontFile {
             let length = readUInt16(data, at: recordOffset + 8)
             let offset = readUInt16(data, at: recordOffset + 10)
 
-            guard let nameID = ISO.`14496`.`22`.NameID(rawValue: nameIDValue) else { return }
+            guard let nameID = ISO.`14496`.`22`.NameID(rawValue: nameIDValue) else { continue }
 
             let record = ISO.`14496`.`22`.NameRecord(
                 platformID: ISO.`14496`.`22`.PlatformID(rawValue: platformID) ?? .custom,
@@ -604,7 +604,7 @@ extension ISO.`14496`.`22`.FontFile {
             let expectedSize = numEntries * 2
             guard o + expectedSize <= data.count else { return nil }
 
-            (0..<numEntries).forEach { i in
+            for i in (0..<numEntries) {
                 let offset = readUInt16(data, at: o + i * 2)
                 offsets.append(UInt32(offset) * 2)
             }
@@ -613,7 +613,7 @@ extension ISO.`14496`.`22`.FontFile {
             let expectedSize = numEntries * 4
             guard o + expectedSize <= data.count else { return nil }
 
-            (0..<numEntries).forEach { i in
+            for i in (0..<numEntries) {
                 offsets.append(readUInt32(data, at: o + i * 4))
             }
         }

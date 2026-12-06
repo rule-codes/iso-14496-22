@@ -455,7 +455,7 @@ extension ISO.`14496`.`22`.FontSubsetter {
             var segEnd = segStart
             var segDelta = computeDelta(glyph: bmpMappings[0].1, code: segStart)
 
-            (1..<bmpMappings.count).forEach { i in
+            for i in (1..<bmpMappings.count) {
                 let code = UInt16(bmpMappings[i].0)
                 let glyph = bmpMappings[i].1
                 let newDelta = computeDelta(glyph: glyph, code: code)
@@ -585,7 +585,7 @@ extension ISO.`14496`.`22`.FontSubsetter {
         var i = 0
         while i < data.count {
             var value: UInt32 = 0
-            (0..<4).forEach { j in
+            for j in (0..<4) {
                 value = value << 8
                 if i + j < data.count {
                     value |= UInt32(data[i + j].underlying)

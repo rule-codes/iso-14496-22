@@ -24,14 +24,14 @@ extension ISO.`14496`.`22`.Sketch {
         let points = contours.flatMap { $0 }
         var ends: [UInt8] = []
         var last = -1
-        contours.forEach { contour in
+        for contour in contours {
             last += contour.count
             ends += Self.be16(last)
         }
         var xs: [UInt8] = []
         var ys: [UInt8] = []
         var previous = (x: 0, y: 0)
-        points.forEach { point in
+        for point in points {
             xs += Self.be16(point.x - previous.x)
             ys += Self.be16(point.y - previous.y)
             previous = point

@@ -2,128 +2,84 @@ public import Byte
 
 extension ISO.`14496`.`22` {
 
-    /// The `OS/2` table: the OS/2 and Windows metrics of a font, versions 0 to 5.
-    ///
-    /// Fields keep the names the specification gives them. A field that a version does not
-    /// have is nil: the code page ranges from version 1, `sxHeight` to `usMaxContext` from
-    /// version 2, and the optical point sizes from version 5.
     public struct OS2: Sendable, Equatable {
 
-        /// The table version, 0 to 5. A later version is read as version 5.
         public let version: UInt16
 
-        /// The average advance width of all non-zero-width glyphs, in design units.
         public let xAvgCharWidth: Int16
 
-        /// The visual weight, 1 to 1000: 400 is regular, 700 is bold.
         public let usWeightClass: UInt16
 
-        /// The width relative to the normal width of the family, 1 (ultra-condensed) to 9 (ultra-expanded), 5 normal.
         public let usWidthClass: UInt16
 
-        /// The embedding licensing rights.
         public let fsType: Embedding
 
-        /// The horizontal size of subscripts, in design units.
         public let ySubscriptXSize: Int16
 
-        /// The vertical size of subscripts, in design units.
         public let ySubscriptYSize: Int16
 
-        /// The horizontal offset of subscripts, in design units.
         public let ySubscriptXOffset: Int16
 
-        /// The distance subscripts sit below the baseline, in design units.
         public let ySubscriptYOffset: Int16
 
-        /// The horizontal size of superscripts, in design units.
         public let ySuperscriptXSize: Int16
 
-        /// The vertical size of superscripts, in design units.
         public let ySuperscriptYSize: Int16
 
-        /// The horizontal offset of superscripts, in design units.
         public let ySuperscriptXOffset: Int16
 
-        /// The distance superscripts sit above the baseline, in design units.
         public let ySuperscriptYOffset: Int16
 
-        /// The thickness of the strikeout stroke, in design units.
         public let yStrikeoutSize: Int16
 
-        /// The position of the top of the strikeout stroke above the baseline, in design units.
         public let yStrikeoutPosition: Int16
 
-        /// The IBM font family class (high byte) and subclass (low byte).
         public let sFamilyClass: Int16
 
-        /// The ten PANOSE classification digits.
         public let panose: [UInt8]
 
-        /// Unicode ranges, bits 0 to 31.
         public let ulUnicodeRange1: UInt32
 
-        /// Unicode ranges, bits 32 to 63.
         public let ulUnicodeRange2: UInt32
 
-        /// Unicode ranges, bits 64 to 95.
         public let ulUnicodeRange3: UInt32
 
-        /// Unicode ranges, bits 96 to 127.
         public let ulUnicodeRange4: UInt32
 
-        /// The font vendor's identifier.
         public let achVendID: Tag
 
-        /// The style of the font face.
         public let fsSelection: Selection
 
-        /// The lowest code point in the font, capped at 0xFFFF.
         public let usFirstCharIndex: UInt16
 
-        /// The highest code point in the font, capped at 0xFFFF.
         public let usLastCharIndex: UInt16
 
-        /// The typographic ascender, in design units.
         public let sTypoAscender: Int16
 
-        /// The typographic descender, in design units, usually negative.
         public let sTypoDescender: Int16
 
-        /// The typographic line gap, in design units.
         public let sTypoLineGap: Int16
 
-        /// The Windows clipping ascent, in design units.
         public let usWinAscent: UInt16
 
-        /// The Windows clipping descent, in design units, positive below the baseline.
         public let usWinDescent: UInt16
 
-        /// Code page character ranges, bits 0 to 31, from version 1.
         public let ulCodePageRange1: UInt32?
 
-        /// Code page character ranges, bits 32 to 63, from version 1.
         public let ulCodePageRange2: UInt32?
 
-        /// The height of lowercase x above the baseline, in design units, from version 2.
         public let sxHeight: Int16?
 
-        /// The height of uppercase H above the baseline, in design units, from version 2.
         public let sCapHeight: Int16?
 
-        /// The code point of the default character, from version 2.
         public let usDefaultChar: UInt16?
 
-        /// The code point of the break character, from version 2.
         public let usBreakChar: UInt16?
 
-        /// The longest context any feature needs, in glyphs, from version 2.
         public let usMaxContext: UInt16?
 
-        /// The lowest size this font is designed for, in TWIPs (twentieths of a point), from version 5.
         public let usLowerOpticalPointSize: UInt16?
 
-        /// The size this font is designed for up to but not including, in TWIPs, from version 5.
         public let usUpperOpticalPointSize: UInt16?
 
         public init(
@@ -212,7 +168,6 @@ extension ISO.`14496`.`22` {
 
 extension ISO.`14496`.`22`.OS2 {
 
-    /// The number of bytes a table of the given version holds: 78, 86, 96 for versions 2 to 4, and 100 from version 5.
     static func size(version: UInt16) -> Int {
         switch version {
         case 0: 78
@@ -222,9 +177,6 @@ extension ISO.`14496`.`22`.OS2 {
         }
     }
 
-    /// Reads an `OS/2` table from its bytes.
-    ///
-    /// Throws `invalidData` when the bytes are fewer than its version needs. Bytes past them are ignored.
     public init(data: [Byte]) throws(ISO.`14496`.`22`.FontFile.ParsingError) {
         let bytes = ISO.`14496`.`22`.Bytes(data)
         let version = UInt16(try bytes.u16(0, or: ISO.`14496`.`22`.FontFile.ParsingError.invalidData("OS/2 table too small for its version")))

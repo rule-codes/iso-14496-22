@@ -31,6 +31,5 @@ extension ISO.`14496`.`22`.HeadTable.MacStyle {
 
 extension ISO.`14496`.`22`.HeadTable.MacStyle {
 
-    /// The two bytes of the `head` table's `macStyle` field, most significant first.
     var bytes: [Byte] { rawValue.bytes(endianness: .big) }
 }

@@ -6,7 +6,6 @@ import Testing
 enum `ISO.14496.22.OS2 Tests` {}
 
 extension `ISO.14496.22.OS2 Tests` {
-    /// An `OS/2` table of the given version whose every field has a distinct value, at its version's size.
     static func table(version: Int) -> [UInt8] {
         let head: [Int] = [version, -512, 700, 5, 0x0104, 650, 600, 0, 75, 650, 600, 0, 350, 50, 300, 0x0805]
         let panose: [UInt8] = [2, 11, 6, 3, 0, 0, 0, 0, 0, 4]
@@ -31,7 +30,6 @@ extension `ISO.14496.22.OS2 Tests` {
         try ISO.`14496`.`22`.OS2(data: Build.bytes(table))
     }
 
-    /// A serialized font with one more table, appended at the end and listed last in the table directory.
     static func adding(_ tag: String, _ table: [UInt8], to font: [Byte]) -> [Byte] {
         let bytes = font.map(\.underlying)
         let count = Int(bytes[4]) << 8 | Int(bytes[5])

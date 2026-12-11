@@ -620,7 +620,6 @@ extension ISO.`14496`.`22`.FontSubsetter {
 
 extension ISO.`14496`.`22`.FontSubsetter {
 
-    /// The Unicode scalar values of `characters`, the code points a `cmap` subtable maps to glyphs.
     private static func codePoints(of characters: Set<Character>) -> [UInt32] {
         // swift-linter:disable:next string utf8 scanning
         // REASON: ISO/IEC 14496-22's `cmap` table maps Unicode code points, not UTF-8 bytes, to glyph indices.

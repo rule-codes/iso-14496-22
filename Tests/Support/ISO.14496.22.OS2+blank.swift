@@ -1,7 +1,5 @@
 extension ISO.`14496`.`22`.OS2 {
 
-    /// An `OS/2` table of a version whose fields are all zero, but for the heights and the PANOSE given: the
-    /// heights only from version 2, which has them.
     public init(
         version: UInt16,
         sxHeight: Int16? = nil,

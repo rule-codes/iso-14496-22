@@ -20,7 +20,6 @@ extension ISO.`14496`.`22` {
 
         public let post: PostTable
 
-        /// The `OS/2` table, when the font has one.
         public let os2: OS2?
 
         public let loca: LocaTable?

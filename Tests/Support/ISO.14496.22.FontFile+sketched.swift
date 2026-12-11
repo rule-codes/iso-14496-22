@@ -2,9 +2,6 @@ import Byte
 
 extension ISO.`14496`.`22`.FontFile {
 
-    /// A TrueType font made in memory, so that a test reads no file: glyph n is `sketches[n]`, glyph 0 the
-    /// font's missing glyph, the character map is `mapping` from code points to glyphs, and `kerning` is a
-    /// `kern` table of version 0 with one horizontal format 0 subtable of those pairs. The font has no `GPOS`.
     public init(
         sketches: [ISO.`14496`.`22`.Sketch],
         mapping: [UInt32: UInt16],
@@ -50,7 +47,6 @@ extension ISO.`14496`.`22`.FontFile {
         )
     }
 
-    /// The same font, its `post` table saying it is fixed pitch.
     public var fixed: Self {
         let post = ISO.`14496`.`22`.PostTable(
             version: self.post.version,
@@ -82,7 +78,6 @@ extension ISO.`14496`.`22`.FontFile {
         )
     }
 
-    /// The same font without `loca` and `glyf`, so that every outline fails with `absent`.
     public var outlineless: Self {
         Self(
             data: data,

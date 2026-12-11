@@ -1,7 +1,5 @@
 extension ISO.`14496`.`22` {
 
-    /// A glyph drawn for a font made in memory: its advance width and its contours, each a polygon of on-curve
-    /// points in design units, y up, that the outline closes.
     public struct Sketch {
 
         public var advance: UInt16
@@ -17,8 +15,6 @@ extension ISO.`14496`.`22` {
 
 extension ISO.`14496`.`22`.Sketch {
 
-    /// The glyph's `glyf` record: a simple glyph whose every point is on the curve and every coordinate a
-    /// 16-bit change from the point before; no record for a glyph without contours.
     var record: [UInt8] {
         guard !contours.isEmpty else { return [] }
         let points = contours.flatMap { $0 }

@@ -5,7 +5,6 @@ import Testing
 enum `ISO.14496.22.OS2.Panose Tests` {}
 
 extension `ISO.14496.22.OS2.Panose Tests` {
-    /// Glyph 1 is "H", a box 700 high; glyph 2 is "x", a box 500 high; glyph 3 is "_", below the baseline.
     static func font(os2: ISO.`14496`.`22`.OS2? = nil, mapped: Bool = true) -> ISO.`14496`.`22`.FontFile {
         ISO.`14496`.`22`.FontFile(
             sketches: [

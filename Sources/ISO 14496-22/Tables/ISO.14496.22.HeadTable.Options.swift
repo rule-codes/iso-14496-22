@@ -27,7 +27,6 @@ extension ISO.`14496`.`22`.HeadTable.Options {
 
 extension ISO.`14496`.`22`.HeadTable.Options {
 
-    /// The two bytes of the `head` table's `flags` field, most significant first.
     var bytes: [Byte] { rawValue.bytes(endianness: .big) }
 }
 

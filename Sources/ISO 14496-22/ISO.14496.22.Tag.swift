@@ -22,8 +22,15 @@ extension ISO.`14496`.`22`.Tag {
 extension ISO.`14496`.`22`.Tag: ExpressibleByStringLiteral {
 
     public init(stringLiteral value: StaticString) {
-        let bytes = "\(value)".utf8.prefix(4).map { $0 < 0x80 ? $0 : 0x20 }
-        let packed = (bytes + [UInt8](repeating: 0x20, count: 4 - bytes.count)).reduce(UInt32(0)) { $0 << 8 | UInt32($1) }
+        var packed: UInt32 = 0
+        var count = 0
+        for byte in value.description.utf8.prefix(4) {
+            packed = packed << 8 | UInt32(byte < 0x80 ? byte : 0x20)
+            count += 1
+        }
+        for _ in count..<4 {
+            packed = packed << 8 | 0x20
+        }
         self.init(value: packed)
     }
 }

@@ -44,7 +44,6 @@ extension ISO.`14496`.`22` {
             fontRevision: Fixed = Fixed(integer: 1, fraction: 0),
             checksumAdjustment: UInt32 = 0,
             magicNumber: UInt32 = 0x5F0F_3CF5,
-            flags: Options = [],
             unitsPerEm: UInt16 = 1000,
             created: Int64 = 0,
             modified: Int64 = 0,
@@ -56,7 +55,8 @@ extension ISO.`14496`.`22` {
             lowestRecPPEM: UInt16 = 8,
             fontDirectionHint: Int16 = 2,
             indexToLocFormat: Int16 = 0,
-            glyphDataFormat: Int16 = 0
+            glyphDataFormat: Int16 = 0,
+            flags: Options = []
         ) {
             self.majorVersion = majorVersion
             self.minorVersion = minorVersion

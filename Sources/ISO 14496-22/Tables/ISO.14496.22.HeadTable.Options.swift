@@ -29,9 +29,3 @@ extension ISO.`14496`.`22`.HeadTable.Options {
 
     var bytes: [Byte] { rawValue.bytes(endianness: .big) }
 }
-
-extension ISO.`14496`.`22`.HeadTable {
-
-    @available(*, deprecated, renamed: "Options")
-    public typealias Flags = Options
-}

@@ -91,7 +91,6 @@ extension ISO.`14496`.`22`.FontFile {
             fontRevision: ISO.`14496`.`22`.Fixed(rawValue: readInt32(data, at: o + 4)),
             checksumAdjustment: readUInt32(data, at: o + 8),
             magicNumber: readUInt32(data, at: o + 12),
-            flags: ISO.`14496`.`22`.HeadTable.Options(rawValue: readUInt16(data, at: o + 16)),
             unitsPerEm: readUInt16(data, at: o + 18),
             created: readInt64(data, at: o + 20),
             modified: readInt64(data, at: o + 28),
@@ -103,7 +102,8 @@ extension ISO.`14496`.`22`.FontFile {
             lowestRecPPEM: readUInt16(data, at: o + 46),
             fontDirectionHint: readInt16(data, at: o + 48),
             indexToLocFormat: readInt16(data, at: o + 50),
-            glyphDataFormat: readInt16(data, at: o + 52)
+            glyphDataFormat: readInt16(data, at: o + 52),
+            flags: ISO.`14496`.`22`.HeadTable.Options(rawValue: readUInt16(data, at: o + 16))
         )
     }
 

@@ -330,6 +330,16 @@ struct `Subsetter Tests` {
     }
 
     @Test
+    func `Subsets by glyph and reports the renumbering`() throws {
+        let subset = try ISO.`1449622`.FontSubsetter(fontFile: Fixture.font).subset(glyphs: [6])
+
+        #expect(subset.renumbering == [0: 0, 5: 1, 6: 2, 7: 3])
+        let subsetFont = try ISO.`1449622`.FontFile(data: subset.data)
+        #expect(subsetFont.maxp.numGlyphs == 4)
+        #expect(subsetFont.hmtx.advanceWidth(for: 1) == Fixture.font.hmtx.advanceWidth(for: 5))
+    }
+
+    @Test
     func `Subset font checksum adjustment balances the whole font`() throws {
         let subsetData = try Fixture.serialized(Fixture.characters)
         let subsetFont = try ISO.`1449622`.FontFile(data: subsetData)

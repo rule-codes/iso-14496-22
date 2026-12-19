@@ -16,21 +16,28 @@ extension ISO.`1449622` {
 extension ISO.`1449622`.FontSubsetter {
 
     public func subset(characters: Set<Character>) throws(SubsetError) -> [Byte] {
+        var glyphs = Set<UInt16>()
+        for codePoint in Self.codePoints(of: characters) {
+            if let glyphID = fontFile.cmap.glyphIndex(for: codePoint) {
+                glyphs.insert(glyphID)
+            }
+        }
+        return try subset(glyphs: glyphs, characters: characters).data
+    }
+
+    public func subset(
+        glyphs: Set<UInt16>,
+        characters: Set<Character> = []
+    ) throws(SubsetError) -> Subset {
         guard let loca = fontFile.loca, let glyf = fontFile.glyf else {
             throw SubsetError.missingTables(
                 "Font missing loca/glyf tables (CFF fonts not supported)"
             )
         }
 
-        var requiredGlyphs = Set<UInt16>()
+        var requiredGlyphs = glyphs
 
         requiredGlyphs.insert(0)
-
-        for codePoint in Self.codePoints(of: characters) {
-            if let glyphID = fontFile.cmap.glyphIndex(for: codePoint) {
-                requiredGlyphs.insert(glyphID)
-            }
-        }
 
         var processed = Set<UInt16>()
         var toProcess = Array(requiredGlyphs)
@@ -68,12 +75,15 @@ extension ISO.`1449622`.FontSubsetter {
             glyf: glyf
         )
 
-        return buildSubsetFont(
-            sortedGlyphs: sortedGlyphs,
-            oldToNew: oldToNew,
-            newGlyfData: newGlyfData,
-            newLocaOffsets: newLocaOffsets,
-            characters: characters
+        return Subset(
+            data: buildSubsetFont(
+                sortedGlyphs: sortedGlyphs,
+                oldToNew: oldToNew,
+                newGlyfData: newGlyfData,
+                newLocaOffsets: newLocaOffsets,
+                characters: characters
+            ),
+            renumbering: oldToNew
         )
     }
 }

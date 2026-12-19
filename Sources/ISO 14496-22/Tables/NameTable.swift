@@ -1,4 +1,4 @@
-extension ISO.`14496`.`22` {
+extension ISO.`1449622` {
     public struct NameTable: Sendable, Equatable {
         public let format: UInt16
 
@@ -14,7 +14,7 @@ extension ISO.`14496`.`22` {
     }
 }
 
-extension ISO.`14496`.`22`.NameTable {
+extension ISO.`1449622`.NameTable {
     public var copyright: String? { strings[.copyright] }
 
     public var fontFamily: String? { strings[.fontFamily] }

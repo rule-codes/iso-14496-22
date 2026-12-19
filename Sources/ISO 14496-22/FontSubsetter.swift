@@ -1,7 +1,7 @@
 internal import Binary
 public import Byte
 
-extension ISO.`14496`.`22` {
+extension ISO.`1449622` {
 
     public struct FontSubsetter: Sendable {
 
@@ -13,7 +13,7 @@ extension ISO.`14496`.`22` {
     }
 }
 
-extension ISO.`14496`.`22`.FontSubsetter {
+extension ISO.`1449622`.FontSubsetter {
 
     public func subset(characters: Set<Character>) throws(SubsetError) -> [Byte] {
         guard let loca = fontFile.loca, let glyf = fontFile.glyf else {
@@ -78,13 +78,13 @@ extension ISO.`14496`.`22`.FontSubsetter {
     }
 }
 
-extension ISO.`14496`.`22`.FontSubsetter {
+extension ISO.`1449622`.FontSubsetter {
 
     private func buildGlyfAndLoca(
         sortedGlyphs: [UInt16],
         oldToNew: [UInt16: UInt16],
-        loca: ISO.`14496`.`22`.LocaTable,
-        glyf: ISO.`14496`.`22`.GlyfTable
+        loca: ISO.`1449622`.LocaTable,
+        glyf: ISO.`1449622`.GlyfTable
     ) -> (glyfData: [Byte], locaOffsets: [UInt32]) {
         var newGlyfData = [Byte]()
         var newLocaOffsets = [UInt32]()
@@ -216,6 +216,7 @@ extension ISO.`14496`.`22`.FontSubsetter {
         let rangeShift = numTables * 16 - searchRange
 
         var output = [Byte]()
+        output.reserveCapacity(12 + Int(numTables) * 16 + tables.reduce(0) { $0 + (($1.data.count + 3) & ~3) })
 
         appendUInt32(&output, 0x0001_0000)
         appendUInt16(&output, numTables)
@@ -226,6 +227,7 @@ extension ISO.`14496`.`22`.FontSubsetter {
         let directorySize = 12 + Int(numTables) * 16
         var currentOffset = UInt32(directorySize)
         var tableLocations: [(offset: UInt32, length: UInt32, checksum: UInt32)] = []
+        tableLocations.reserveCapacity(tables.count)
 
         for (_, data) in tables {
             let length = UInt32(data.count)
@@ -618,7 +620,7 @@ extension ISO.`14496`.`22`.FontSubsetter {
     }
 }
 
-extension ISO.`14496`.`22`.FontSubsetter {
+extension ISO.`1449622`.FontSubsetter {
 
     private static func codePoints(of characters: Set<Character>) -> [UInt32] {
         // swift-linter:disable:next string utf8 scanning

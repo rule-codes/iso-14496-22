@@ -1,4 +1,4 @@
-extension ISO.`14496`.`22` {
+extension ISO.`1449622` {
 
     public struct HeadTable: Sendable, Equatable {
 

@@ -1,4 +1,4 @@
-extension ISO.`14496`.`22` {
+extension ISO.`1449622` {
     public struct MaxpTable: Sendable, Equatable {
         public let version: UInt32
 
@@ -83,7 +83,7 @@ extension ISO.`14496`.`22` {
     }
 }
 
-extension ISO.`14496`.`22`.MaxpTable {
+extension ISO.`1449622`.MaxpTable {
     public var isTrueType: Bool {
         version == 0x0001_0000
     }

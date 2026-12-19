@@ -1,7 +1,7 @@
 internal import Binary
 public import Byte
 
-extension ISO.`14496`.`22` {
+extension ISO.`1449622` {
     public struct GlyfTable: Sendable, Equatable {
         public let data: [Byte]
 
@@ -14,7 +14,7 @@ extension ISO.`14496`.`22` {
     }
 }
 
-extension ISO.`14496`.`22`.GlyfTable {
+extension ISO.`1449622`.GlyfTable {
     public func glyphData(start: UInt32, end: UInt32) -> [Byte]? {
         let startIndex = Int(start)
         let endIndex = Int(end)

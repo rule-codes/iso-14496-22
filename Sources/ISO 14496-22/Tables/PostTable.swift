@@ -1,4 +1,4 @@
-extension ISO.`14496`.`22` {
+extension ISO.`1449622` {
     public struct PostTable: Sendable, Equatable {
         public let version: Fixed
 
@@ -46,7 +46,7 @@ extension ISO.`14496`.`22` {
     }
 }
 
-extension ISO.`14496`.`22`.PostTable {
+extension ISO.`1449622`.PostTable {
     public var hasGlyphNames: Bool {
         version.integer == 2 && version.fraction == 0
     }

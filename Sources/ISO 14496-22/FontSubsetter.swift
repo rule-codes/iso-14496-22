@@ -623,8 +623,18 @@ extension ISO.`1449622`.FontSubsetter {
 extension ISO.`1449622`.FontSubsetter {
 
     private static func codePoints(of characters: Set<Character>) -> [UInt32] {
-        // swift-linter:disable:next string utf8 scanning
-        // REASON: ISO/IEC 14496-22's `cmap` table maps Unicode code points, not UTF-8 bytes, to glyph indices.
-        characters.flatMap { $0.unicodeScalars.map(\.value) }
+        var result: [UInt32] = []
+        result.reserveCapacity(characters.count)
+        for character in characters {
+            var iterator = character.utf8.makeIterator()
+            var decoder = Unicode.UTF8()
+            decode: while true {
+                switch decoder.decode(&iterator) {
+                case .scalarValue(let scalar): result.append(scalar.value)
+                case .emptyInput, .error: break decode
+                }
+            }
+        }
+        return result
     }
 }

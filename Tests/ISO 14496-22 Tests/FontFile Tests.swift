@@ -354,6 +354,17 @@ struct `Subsetter Tests` {
     }
 
     @Test
+    func `Subsetting keeps a run of consecutive code points mapped to consecutive glyphs`() throws {
+        let mapping: [UInt32: UInt16] = [65: 1, 66: 2, 67: 3]
+        let font = Fixture.font(mapping: mapping)
+        let subsetFont = try ISO.`1449622`.FontFile(
+            data: ISO.`1449622`.FontSubsetter(fontFile: font).subset(characters: ["A", "B", "C"])
+        )
+
+        #expect(subsetFont.cmap.unicodeMapping == mapping)
+    }
+
+    @Test
     func `Subsetting keeps mappings above the BMP`() throws {
         let mapping: [UInt32: UInt16] = [65: 5, 0x1F600: 2, 0x1F601: 3, 0x1F680: 8]
         let font = Fixture.font(mapping: mapping)
@@ -377,6 +388,69 @@ struct `Subsetter Tests` {
         let glyph = try #require(subsetFont.cmap.glyphIndex(for: 193))
         let range = try #require(loca.glyphRange(for: glyph))
         #expect(glyf.componentGlyphIDs(start: range.start, end: range.end) == [1, 3])
+    }
+}
+
+@Suite
+struct `Directory Tests` {
+
+    private static func font(
+        platformID: Int = 3,
+        adding tables: [(tag: String, bytes: [UInt8])] = []
+    ) throws(ISO.`1449622`.FontFile.ParsingError) -> ISO.`1449622`.FontFile {
+        let zeros = { (count: Int) in [UInt8](repeating: 0, count: count) }
+        let hhea = Build.be32(0x0001_0000) + Build.be16(750) + Build.be16(-250) + Build.be16(90) + zeros(24) + Build.be16(2)
+        let hmtx = Build.be16(500) + Build.be16(0) + Build.be16(600) + Build.be16(0)
+        let subtable = Build.be16(6) + Build.be16(12) + Build.be16(0) + Build.be16(0x41) + Build.be16(1) + Build.be16(1)
+        let cmap = Build.be16(0) + Build.be16(1) + Build.be16(platformID) + Build.be16(1) + Build.be32(12) + subtable
+        let record = Build.be16(platformID) + Build.be16(1) + Build.be16(0x0409) + Build.be16(1) + Build.be16(0) + Build.be16(0)
+        return try ISO.`1449622`.FontFile(
+            data: Build.file(
+                [
+                    ("head", zeros(54)),
+                    ("hhea", hhea),
+                    ("maxp", Build.be32(0x0000_5000) + Build.be16(2)),
+                    ("hmtx", hmtx),
+                    ("cmap", cmap),
+                    ("name", Build.be16(0) + Build.be16(1) + Build.be16(18) + record),
+                    ("post", zeros(32)),
+                ] + tables
+            )
+        )
+    }
+
+    @Test
+    func `Reads the vertical metrics from hhea`() throws {
+        let font = try Self.font()
+
+        #expect(font.ascender == 750)
+        #expect(font.descender == -250)
+        #expect(font.lineGap == 90)
+    }
+
+    @Test
+    func `Gives an unmapped code point the advance of the missing glyph`() throws {
+        let font = try Self.font()
+
+        #expect(font.advanceWidth(for: UInt32(0x41)) == 600)
+        #expect(font.advanceWidth(for: UInt32(0x42)) == 500)
+    }
+
+    @Test
+    func `Records an unknown platform as custom`() throws {
+        let font = try Self.font(platformID: 9)
+
+        #expect(font.cmap.encodingRecords.map(\.platformID) == [.custom])
+        #expect(font.name.nameRecords.map(\.platformID) == [.custom])
+    }
+
+    @Test
+    func `Keeps the CFF2, kern and GPOS tables as they are`() throws {
+        let font = try Self.font(adding: [("CFF2", [2, 0]), ("kern", [0, 0]), ("GPOS", [0, 1])])
+
+        #expect(font.cff?.data == Build.bytes([2, 0]))
+        #expect(font.kern?.data == Build.bytes([0, 0]))
+        #expect(font.gpos?.data == Build.bytes([0, 1]))
     }
 }
 

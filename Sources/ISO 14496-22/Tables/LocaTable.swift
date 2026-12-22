@@ -14,9 +14,4 @@ extension ISO.`1449622`.LocaTable {
         guard index + 1 < offsets.count else { return nil }
         return (offsets[index], offsets[index + 1])
     }
-
-    public func hasOutline(glyphIndex: UInt16) -> Bool {
-        guard let range = glyphRange(for: glyphIndex) else { return false }
-        return range.start < range.end
-    }
 }

@@ -92,10 +92,6 @@ extension ISO.`1449622`.FontFile {
         maxp.numGlyphs
     }
 
-    public var italicAngle: Double {
-        post.italicAngle
-    }
-
     public var isFixedPitch: Bool {
         post.isFixedPitch
     }

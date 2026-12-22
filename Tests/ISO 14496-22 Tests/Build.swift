@@ -46,6 +46,17 @@ enum Build {
         }
     }
 
+    static func file(_ tables: [(tag: String, bytes: [UInt8])]) -> [Byte] {
+        var offset = 12 + tables.count * 16
+        var directory: [UInt8] = []
+        for table in tables {
+            directory += tag(table.tag) + be32(0) + be32(offset) + be32(table.bytes.count)
+            offset += table.bytes.count
+        }
+        let header = be32(0x0001_0000) + be16(tables.count) + be16(0) + be16(0) + be16(0)
+        return bytes(header + directory + tables.flatMap(\.bytes))
+    }
+
     static func font(
         glyphs: [[UInt8]] = [],
         bearings: [Int16] = [],

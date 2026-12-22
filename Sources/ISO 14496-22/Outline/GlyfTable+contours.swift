@@ -44,7 +44,7 @@ extension ISO.`1449622`.GlyfTable {
             guard last > ends.last ?? -1 else { throw .malformed }
             ends.append(last)
         }
-        let pointCount = (ends.last ?? -1) + 1
+        let pointCount = ends[contourCount - 1] + 1
         var cursor = start + contourCount * 2
         cursor += 2 + (try bytes.u16(cursor, or: ISO.`1449622`.Outline.Error.malformed))
 

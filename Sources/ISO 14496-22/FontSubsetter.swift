@@ -144,11 +144,9 @@ extension ISO.`1449622`.FontSubsetter {
         var hasMoreComponents = true
 
         while hasMoreComponents && offset + 4 <= data.count {
-            guard let flags = UInt16(bytes: data[offset..<offset + 2], endianness: .big),
-                let oldGlyphID = UInt16(bytes: data[offset + 2..<offset + 4], endianness: .big)
-            else {
-                preconditionFailure("A 2-byte slice always decodes")
-            }
+            let component = ISO.`1449622`.Bytes(data)
+            let flags: UInt16 = component.integer(at: offset)
+            let oldGlyphID: UInt16 = component.integer(at: offset + 2)
 
             if let newGlyphID = oldToNew[oldGlyphID] {
                 data.replaceSubrange(

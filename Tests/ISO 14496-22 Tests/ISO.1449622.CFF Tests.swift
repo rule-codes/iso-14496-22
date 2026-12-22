@@ -322,3 +322,17 @@ extension `ISO.14496.22.CFF Tests` {
         }
     }
 }
+
+extension `ISO.14496.22.CFF Tests` {
+    @Suite
+    struct `Dictionary operands` {
+
+        @Test(arguments: [[30, 0xE2, 0xA2, 0x5F], [30, 0x25, 0xFF]] as [[UInt8]])
+        func `A real number ends at its end nibble, so the next operand is read whole`(real: [UInt8]) throws {
+            let data = Build.bytes(real + [144, 17])
+            let dictionary = try ISO.`1449622`.CFF.Dictionary(ISO.`1449622`.Bytes(data), in: 0..<data.count)
+
+            #expect(dictionary.offset(17) == 5)
+        }
+    }
+}

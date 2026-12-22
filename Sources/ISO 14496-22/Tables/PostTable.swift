@@ -45,9 +45,3 @@ extension ISO.`1449622` {
         }
     }
 }
-
-extension ISO.`1449622`.PostTable {
-    public var hasGlyphNames: Bool {
-        version.integer == 2 && version.fraction == 0
-    }
-}

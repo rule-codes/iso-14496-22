@@ -12,10 +12,8 @@ extension ISO.`1449622`.FontFile {
 
         let sfntVersion = readUInt32(data, at: 0)
 
-        guard
-            sfntVersion == 0x0001_0000 || sfntVersion == 0x4F54_544F || sfntVersion == 0x7472_7565
-                || sfntVersion == 0x7479_7031
-        else {
+        let knownVersions: Set<UInt32> = [0x0001_0000, 0x4F54_544F, 0x7472_7565, 0x7479_7031]
+        guard knownVersions.contains(sfntVersion) else {
             throw ParsingError.invalidData("Invalid sfnt version: \(sfntVersion)")
         }
 
@@ -521,11 +519,8 @@ extension ISO.`1449622`.FontFile {
                 if isEnglish && strings[nameID] == nil {
                     if isUnicode {
 
-                        let chars = (0..<(stringBytes.count / 2)).map { pair in
-                            guard let unit = UInt16(bytes: stringBytes[(pair * 2)..<(pair * 2 + 2)], endianness: .big) else {
-                                preconditionFailure("A 2-byte slice always decodes")
-                            }
-                            return unit
+                        let chars: [UInt16] = (0..<(stringBytes.count / 2)).map { pair in
+                            ISO.`1449622`.Bytes(stringBytes).integer(at: pair * 2)
                         }
                         strings[nameID] = String(decoding: chars, as: UTF16.self)
                     } else if platformID == 1 && encodingID == 0 {
@@ -653,38 +648,23 @@ extension ISO.`1449622`.FontFile {
 }
 
 private func readUInt16(_ data: [Byte], at offset: Int) -> UInt16 {
-    guard let value = UInt16(bytes: data[offset..<offset + 2], endianness: .big) else {
-        preconditionFailure("A 2-byte slice always decodes")
-    }
-    return value
+    ISO.`1449622`.Bytes(data).integer(at: offset)
 }
 
 private func readInt16(_ data: [Byte], at offset: Int) -> Int16 {
-    guard let value = Int16(bytes: data[offset..<offset + 2], endianness: .big) else {
-        preconditionFailure("A 2-byte slice always decodes")
-    }
-    return value
+    ISO.`1449622`.Bytes(data).integer(at: offset)
 }
 
 private func readUInt32(_ data: [Byte], at offset: Int) -> UInt32 {
-    guard let value = UInt32(bytes: data[offset..<offset + 4], endianness: .big) else {
-        preconditionFailure("A 4-byte slice always decodes")
-    }
-    return value
+    ISO.`1449622`.Bytes(data).integer(at: offset)
 }
 
 private func readInt32(_ data: [Byte], at offset: Int) -> Int32 {
-    guard let value = Int32(bytes: data[offset..<offset + 4], endianness: .big) else {
-        preconditionFailure("A 4-byte slice always decodes")
-    }
-    return value
+    ISO.`1449622`.Bytes(data).integer(at: offset)
 }
 
 private func readInt64(_ data: [Byte], at offset: Int) -> Int64 {
-    guard let value = Int64(bytes: data[offset..<offset + 8], endianness: .big) else {
-        preconditionFailure("A 8-byte slice always decodes")
-    }
-    return value
+    ISO.`1449622`.Bytes(data).integer(at: offset)
 }
 
 private let macRomanHighHalf: [UInt16] = [

@@ -29,7 +29,7 @@ extension ISO.`1449622`.Outline {
         guard contour.count > 1, let last = contour.last else { return nil }
         let first = contour.firstIndex(where: \.isOnCurve)
         let start = first.map { contour[$0] } ?? last.midpoint(to: contour[0])
-        let rest = first.map { contour[($0 + 1)...] + contour[..<$0] } ?? contour[...]
+        let rest = first.map { contour[($0 + 1)...] + contour[..<$0] } ?? ArraySlice(contour)
 
         var segments: [Geometry<Double, ISO.`1449622`.Unit>.Path.Segment] = []
         var current = start

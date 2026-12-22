@@ -26,14 +26,7 @@ extension ISO.`1449622`.GlyfTable {
     public func isComposite(start: UInt32, end: UInt32) -> Bool {
         let startIndex = Int(start)
         guard startIndex + 2 <= data.count, start < end else { return false }
-        guard
-            let numberOfContours = Int16(
-                bytes: data[startIndex..<startIndex + 2],
-                endianness: .big
-            )
-        else {
-            preconditionFailure("A 2-byte slice always decodes")
-        }
+        let numberOfContours: Int16 = ISO.`1449622`.Bytes(data).integer(at: startIndex)
         return numberOfContours < 0
     }
 
@@ -55,14 +48,12 @@ extension ISO.`1449622`.GlyfTable {
 
         let WE_HAVE_A_TWO_BY_TWO: UInt16 = 0x0080
 
+        let bytes = ISO.`1449622`.Bytes(data)
         var hasMoreComponents = true
 
         while hasMoreComponents && offset + 4 <= data.count {
-            guard let flags = UInt16(bytes: data[offset..<offset + 2], endianness: .big),
-                let glyphIndex = UInt16(bytes: data[offset + 2..<offset + 4], endianness: .big)
-            else {
-                preconditionFailure("A 2-byte slice always decodes")
-            }
+            let flags: UInt16 = bytes.integer(at: offset)
+            let glyphIndex: UInt16 = bytes.integer(at: offset + 2)
 
             components.append(glyphIndex)
             offset += 4

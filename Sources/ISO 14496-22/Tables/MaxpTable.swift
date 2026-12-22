@@ -82,13 +82,3 @@ extension ISO.`1449622` {
         }
     }
 }
-
-extension ISO.`1449622`.MaxpTable {
-    public var isTrueType: Bool {
-        version == 0x0001_0000
-    }
-
-    public var isCFF: Bool {
-        version == 0x0000_5000
-    }
-}

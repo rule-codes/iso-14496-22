@@ -45,3 +45,5 @@ extension ISO.`1449622` {
         }
     }
 }
+
+extension ISO.`1449622`.PostTable: Swift.Hashable {}

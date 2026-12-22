@@ -22,3 +22,5 @@ extension ISO.`1449622`.Fixed {
         Double(integer) + Double(fraction) / 65536.0
     }
 }
+
+extension ISO.`1449622`.Fixed: Swift.Hashable {}

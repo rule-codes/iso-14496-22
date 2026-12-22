@@ -237,3 +237,5 @@ extension ISO.`1449622`.OS2 {
         )
     }
 }
+
+extension ISO.`1449622`.OS2: Swift.Hashable {}

@@ -30,3 +30,5 @@ extension ISO.`1449622` {
         }
     }
 }
+
+extension ISO.`1449622`.NameRecord: Swift.Hashable {}

@@ -23,3 +23,5 @@ extension ISO.`1449622`.CmapTable {
         unicodeMapping[codePoint]
     }
 }
+
+extension ISO.`1449622`.CmapTable: Swift.Hashable {}

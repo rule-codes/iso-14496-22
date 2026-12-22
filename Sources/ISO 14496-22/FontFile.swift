@@ -112,3 +112,5 @@ extension ISO.`1449622`.FontFile {
         return advanceWidth(for: glyphIndex)
     }
 }
+
+extension ISO.`1449622`.FontFile: Swift.Hashable {}

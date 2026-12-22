@@ -11,3 +11,5 @@ extension ISO.`1449622` {
         }
     }
 }
+
+extension ISO.`1449622`.GPOS: Swift.Hashable {}

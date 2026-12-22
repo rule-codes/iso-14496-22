@@ -19,3 +19,5 @@ extension ISO.`1449622`.NameTable {
 
     public var postScriptName: String? { strings[.postScriptName] }
 }
+
+extension ISO.`1449622`.NameTable: Swift.Hashable {}

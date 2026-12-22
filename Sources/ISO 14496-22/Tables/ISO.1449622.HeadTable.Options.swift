@@ -29,3 +29,5 @@ extension ISO.`1449622`.HeadTable.Options {
 
     var bytes: [Byte] { rawValue.bytes(endianness: .big) }
 }
+
+extension ISO.`1449622`.HeadTable.Options: Swift.Hashable {}

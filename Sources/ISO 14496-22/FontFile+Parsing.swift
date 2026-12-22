@@ -63,7 +63,7 @@ extension ISO.`1449622`.FontFile {
         self.gpos = Self.table("GPOS", data: data, tableOffsets: tableOffsets).map(ISO.`1449622`.GPOS.init(data:))
     }
 
-    public enum ParsingError: Swift::Error, Sendable, Hashable {
+    public enum ParsingError: Swift::Error, Hashable {
         case invalidData(String)
         case missingTable(String)
         case unsupportedFormat(String)

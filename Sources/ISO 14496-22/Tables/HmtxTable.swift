@@ -38,3 +38,5 @@ extension ISO.`1449622`.HmtxTable {
         return 0
     }
 }
+
+extension ISO.`1449622`.HmtxTable: Swift.Hashable {}

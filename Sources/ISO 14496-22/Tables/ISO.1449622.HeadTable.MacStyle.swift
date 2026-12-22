@@ -33,3 +33,5 @@ extension ISO.`1449622`.HeadTable.MacStyle {
 
     var bytes: [Byte] { rawValue.bytes(endianness: .big) }
 }
+
+extension ISO.`1449622`.HeadTable.MacStyle: Swift.Hashable {}

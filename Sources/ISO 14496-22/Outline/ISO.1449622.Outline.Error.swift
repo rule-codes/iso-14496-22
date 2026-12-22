@@ -1,6 +1,6 @@
 extension ISO.`1449622`.Outline {
 
-    public enum Error: Swift::Error, Sendable, Hashable {
+    public enum Error: Swift::Error, Hashable {
 
         case absent
 

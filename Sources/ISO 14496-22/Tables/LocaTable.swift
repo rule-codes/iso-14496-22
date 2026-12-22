@@ -15,3 +15,5 @@ extension ISO.`1449622`.LocaTable {
         return (offsets[index], offsets[index + 1])
     }
 }
+
+extension ISO.`1449622`.LocaTable: Swift.Hashable {}

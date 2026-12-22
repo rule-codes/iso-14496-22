@@ -97,3 +97,5 @@ extension ISO.`1449622`.Kern {
         return try bytes.u16(table + 4 + (glyph - first) * 2, or: truncated)
     }
 }
+
+extension ISO.`1449622`.Kern: Swift.Hashable {}

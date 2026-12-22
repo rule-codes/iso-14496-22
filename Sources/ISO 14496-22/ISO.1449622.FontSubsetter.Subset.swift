@@ -9,3 +9,6 @@ extension ISO.`1449622`.FontSubsetter {
         public let renumbering: [UInt16: UInt16]
     }
 }
+
+extension ISO.`1449622`.FontSubsetter.Subset: Swift.Equatable {}
+extension ISO.`1449622`.FontSubsetter.Subset: Swift.Hashable {}

@@ -646,3 +646,6 @@ extension ISO.`1449622`.FontSubsetter {
         return result
     }
 }
+
+extension ISO.`1449622`.FontSubsetter: Swift.Equatable {}
+extension ISO.`1449622`.FontSubsetter: Swift.Hashable {}

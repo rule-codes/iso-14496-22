@@ -78,3 +78,5 @@ extension ISO.`1449622`.GlyfTable {
         return components
     }
 }
+
+extension ISO.`1449622`.GlyfTable: Swift.Hashable {}

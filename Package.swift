@@ -17,6 +17,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/iso", branch: "main"),
+        .package(url: "https://github.com/rule-codes/numeric", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/binary",
             branch: "main"
@@ -39,6 +40,7 @@ let package = Package(
                 .product(name: "Binary", package: "binary"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Geometry", package: "geometry"),
+                .product(name: "Numeric", package: "numeric"),
             ]
         ),
         .target(

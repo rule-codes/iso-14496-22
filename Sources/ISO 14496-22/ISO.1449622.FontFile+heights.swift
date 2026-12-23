@@ -1,4 +1,5 @@
 import Geometry
+import Numeric
 
 extension ISO.`1449622`.FontFile {
 

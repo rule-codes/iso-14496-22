@@ -1,4 +1,4 @@
-extension ISO.`14496-22` {
+extension ISO.`14496`.`22` {
     public struct CmapTable: Sendable, Equatable {
         public let version: UInt16
 
@@ -18,10 +18,10 @@ extension ISO.`14496-22` {
     }
 }
 
-extension ISO.`14496-22`.CmapTable {
+extension ISO.`14496`.`22`.CmapTable {
     public func glyphIndex(for codePoint: UInt32) -> UInt16? {
         unicodeMapping[codePoint]
     }
 }
 
-extension ISO.`14496-22`.CmapTable: Swift.Hashable {}
+extension ISO.`14496`.`22`.CmapTable: Swift.Hashable {}

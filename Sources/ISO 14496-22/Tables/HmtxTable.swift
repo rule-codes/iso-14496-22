@@ -1,4 +1,4 @@
-extension ISO.`14496-22` {
+extension ISO.`14496`.`22` {
     public struct HmtxTable: Sendable, Equatable {
         public let hMetrics: [LongHorMetric]
 
@@ -14,7 +14,7 @@ extension ISO.`14496-22` {
     }
 }
 
-extension ISO.`14496-22`.HmtxTable {
+extension ISO.`14496`.`22`.HmtxTable {
     public func advanceWidth(for glyphIndex: UInt16) -> UInt16 {
         let index = Int(glyphIndex)
         if index < hMetrics.count {
@@ -39,4 +39,4 @@ extension ISO.`14496-22`.HmtxTable {
     }
 }
 
-extension ISO.`14496-22`.HmtxTable: Swift.Hashable {}
+extension ISO.`14496`.`22`.HmtxTable: Swift.Hashable {}

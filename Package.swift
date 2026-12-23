@@ -16,7 +16,7 @@ let package = Package(
         .library(name: "ISO 14496-22 Test Support", targets: ["ISO 14496-22 Test Support"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/iso", branch: "main"),
+        .package(url: "https://github.com/rule-codes/iso-14496", branch: "main"),
         .package(url: "https://github.com/rule-codes/numeric", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/binary",
@@ -36,7 +36,7 @@ let package = Package(
         .target(
             name: "ISO 14496-22",
             dependencies: [
-                .product(name: "ISO", package: "iso"),
+                .product(name: "ISO 14496", package: "iso-14496"),
                 .product(name: "Binary", package: "binary"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Geometry", package: "geometry"),

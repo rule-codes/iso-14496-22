@@ -1,4 +1,4 @@
-extension ISO.`14496-22` {
+extension ISO.`14496`.`22` {
     public struct MaxpTable: Sendable, Equatable {
         public let version: UInt32
 
@@ -83,4 +83,4 @@ extension ISO.`14496-22` {
     }
 }
 
-extension ISO.`14496-22`.MaxpTable: Swift.Hashable {}
+extension ISO.`14496`.`22`.MaxpTable: Swift.Hashable {}

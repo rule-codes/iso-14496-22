@@ -1,7 +1,7 @@
 internal import Binary
 public import Byte
 
-extension ISO.`14496-22` {
+extension ISO.`14496`.`22` {
     public struct GlyfTable: Sendable, Equatable {
         public let data: [Byte]
 
@@ -14,7 +14,7 @@ extension ISO.`14496-22` {
     }
 }
 
-extension ISO.`14496-22`.GlyfTable {
+extension ISO.`14496`.`22`.GlyfTable {
     public func glyphData(start: UInt32, end: UInt32) -> [Byte]? {
         let startIndex = Int(start)
         let endIndex = Int(end)
@@ -26,7 +26,7 @@ extension ISO.`14496-22`.GlyfTable {
     public func isComposite(start: UInt32, end: UInt32) -> Bool {
         let startIndex = Int(start)
         guard startIndex + 2 <= data.count, start < end else { return false }
-        let numberOfContours: Int16 = ISO.`14496-22`.Bytes(data).integer(at: startIndex)
+        let numberOfContours: Int16 = ISO.`14496`.`22`.Bytes(data).integer(at: startIndex)
         return numberOfContours < 0
     }
 
@@ -48,7 +48,7 @@ extension ISO.`14496-22`.GlyfTable {
 
         let WE_HAVE_A_TWO_BY_TWO: UInt16 = 0x0080
 
-        let bytes = ISO.`14496-22`.Bytes(data)
+        let bytes = ISO.`14496`.`22`.Bytes(data)
         var hasMoreComponents = true
 
         while hasMoreComponents && offset + 4 <= data.count {
@@ -79,4 +79,4 @@ extension ISO.`14496-22`.GlyfTable {
     }
 }
 
-extension ISO.`14496-22`.GlyfTable: Swift.Hashable {}
+extension ISO.`14496`.`22`.GlyfTable: Swift.Hashable {}

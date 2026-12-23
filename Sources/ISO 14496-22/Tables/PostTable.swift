@@ -1,4 +1,4 @@
-extension ISO.`14496-22` {
+extension ISO.`14496`.`22` {
     public struct PostTable: Sendable, Equatable {
         public let version: Fixed
 
@@ -46,4 +46,4 @@ extension ISO.`14496-22` {
     }
 }
 
-extension ISO.`14496-22`.PostTable: Swift.Hashable {}
+extension ISO.`14496`.`22`.PostTable: Swift.Hashable {}

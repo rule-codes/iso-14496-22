@@ -1,10 +1,5 @@
-public import ISO
+public import ISO_14496
 
 extension ISO {
-    public enum `14496-22` {}
-}
-
-extension ISO.`14496-22` {
-
-    public typealias Font = FontFile
+    public typealias `14496-22` = `14496`.`22`
 }

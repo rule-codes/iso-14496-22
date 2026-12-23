@@ -1,4 +1,4 @@
-extension ISO.`14496-22` {
+extension ISO.`14496`.`22` {
 
     public struct HeadTable: Sendable, Equatable {
 
@@ -80,4 +80,4 @@ extension ISO.`14496-22` {
     }
 }
 
-extension ISO.`14496-22`.HeadTable: Swift.Hashable {}
+extension ISO.`14496`.`22`.HeadTable: Swift.Hashable {}

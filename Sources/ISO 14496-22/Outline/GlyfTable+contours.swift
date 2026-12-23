@@ -1,24 +1,24 @@
 internal import Byte
 
-extension ISO.`1449622`.GlyfTable {
+extension ISO.`14496-22`.GlyfTable {
 
     func glyph(
         _ glyphIndex: UInt16,
-        loca: ISO.`1449622`.LocaTable,
-        hmtx: ISO.`1449622`.HmtxTable,
+        loca: ISO.`14496-22`.LocaTable,
+        hmtx: ISO.`14496-22`.HmtxTable,
         ancestors: [UInt16]
-    ) throws(ISO.`1449622`.Outline.Error) -> ISO.`1449622`.Outline.Glyph {
+    ) throws(ISO.`14496-22`.Outline.Error) -> ISO.`14496-22`.Outline.Glyph {
         guard let range = loca.glyphRange(for: glyphIndex) else { throw .glyph(glyphIndex) }
-        guard ancestors.count < ISO.`1449622`.Outline.nestingLimit, !ancestors.contains(glyphIndex) else { throw .nesting }
+        guard ancestors.count < ISO.`14496-22`.Outline.nestingLimit, !ancestors.contains(glyphIndex) else { throw .nesting }
         let start = Int(range.start)
         let end = Int(range.end)
         guard start <= end, end <= data.count else { throw .malformed }
         guard start < end else { return .init(contours: [], origin: 0) }
 
-        let bytes = ISO.`1449622`.Bytes(data)
+        let bytes = ISO.`14496-22`.Bytes(data)
         guard end - start >= 10 else { throw .malformed }
-        let contourCount = try bytes.i16(start, or: ISO.`1449622`.Outline.Error.malformed)
-        let minimum = try bytes.i16(start + 2, or: ISO.`1449622`.Outline.Error.malformed)
+        let contourCount = try bytes.i16(start, or: ISO.`14496-22`.Outline.Error.malformed)
+        let minimum = try bytes.i16(start + 2, or: ISO.`14496-22`.Outline.Error.malformed)
         let origin = Double(minimum) - Double(hmtx.leftSideBearing(for: glyphIndex))
         guard contourCount < 0 else {
             return .init(contours: try simple(bytes, from: start + 10, to: end, contourCount: contourCount), origin: origin)
@@ -27,37 +27,37 @@ extension ISO.`1449622`.GlyfTable {
     }
 }
 
-extension ISO.`1449622`.GlyfTable {
+extension ISO.`14496-22`.GlyfTable {
 
     private func simple(
-        _ bytes: ISO.`1449622`.Bytes,
+        _ bytes: ISO.`14496-22`.Bytes,
         from start: Int,
         to end: Int,
         contourCount: Int
-    ) throws(ISO.`1449622`.Outline.Error) -> [[ISO.`1449622`.Outline.Point]] {
+    ) throws(ISO.`14496-22`.Outline.Error) -> [[ISO.`14496-22`.Outline.Point]] {
         guard contourCount > 0 else { return [] }
         guard end - start >= contourCount * 2 + 2 else { throw .malformed }
         var ends: [Int] = []
         ends.reserveCapacity(contourCount)
         for offset in stride(from: start, to: start + contourCount * 2, by: 2) {
-            let last = try bytes.u16(offset, or: ISO.`1449622`.Outline.Error.malformed)
+            let last = try bytes.u16(offset, or: ISO.`14496-22`.Outline.Error.malformed)
             guard last > ends.last ?? -1 else { throw .malformed }
             ends.append(last)
         }
         let pointCount = ends[contourCount - 1] + 1
         var cursor = start + contourCount * 2
-        cursor += 2 + (try bytes.u16(cursor, or: ISO.`1449622`.Outline.Error.malformed))
+        cursor += 2 + (try bytes.u16(cursor, or: ISO.`14496-22`.Outline.Error.malformed))
 
         var flags: [Int] = []
         flags.reserveCapacity(pointCount)
         while flags.count < pointCount {
             guard cursor < end else { throw .malformed }
-            let flag = try bytes.u8(cursor, or: ISO.`1449622`.Outline.Error.malformed)
+            let flag = try bytes.u8(cursor, or: ISO.`14496-22`.Outline.Error.malformed)
             cursor += 1
             var repeats = 1
             if flag & 0x08 != 0 {
                 guard cursor < end else { throw .malformed }
-                repeats += try bytes.u8(cursor, or: ISO.`1449622`.Outline.Error.malformed)
+                repeats += try bytes.u8(cursor, or: ISO.`14496-22`.Outline.Error.malformed)
                 cursor += 1
             }
             guard flags.count + repeats <= pointCount else { throw .malformed }
@@ -67,12 +67,12 @@ extension ISO.`1449622`.GlyfTable {
         let xs = try coordinates(bytes, flags: flags, short: 0x02, same: 0x10, cursor: &cursor, end: end)
         let ys = try coordinates(bytes, flags: flags, short: 0x04, same: 0x20, cursor: &cursor, end: end)
 
-        var contours: [[ISO.`1449622`.Outline.Point]] = []
+        var contours: [[ISO.`14496-22`.Outline.Point]] = []
         contours.reserveCapacity(contourCount)
         var first = 0
         for last in ends {
             contours.append(
-                (first...last).map { ISO.`1449622`.Outline.Point(x: Double(xs[$0]), y: Double(ys[$0]), isOnCurve: flags[$0] & 0x01 != 0) }
+                (first...last).map { ISO.`14496-22`.Outline.Point(x: Double(xs[$0]), y: Double(ys[$0]), isOnCurve: flags[$0] & 0x01 != 0) }
             )
             first = last + 1
         }
@@ -80,25 +80,25 @@ extension ISO.`1449622`.GlyfTable {
     }
 
     private func coordinates(
-        _ bytes: ISO.`1449622`.Bytes,
+        _ bytes: ISO.`14496-22`.Bytes,
         flags: [Int],
         short: Int,
         same: Int,
         cursor: inout Int,
         end: Int
-    ) throws(ISO.`1449622`.Outline.Error) -> [Int] {
+    ) throws(ISO.`14496-22`.Outline.Error) -> [Int] {
         var values: [Int] = []
         values.reserveCapacity(flags.count)
         var value = 0
         for flag in flags {
             if flag & short != 0 {
                 guard cursor < end else { throw .malformed }
-                let delta = try bytes.u8(cursor, or: ISO.`1449622`.Outline.Error.malformed)
+                let delta = try bytes.u8(cursor, or: ISO.`14496-22`.Outline.Error.malformed)
                 value += flag & same != 0 ? delta : -delta
                 cursor += 1
             } else if flag & same == 0 {
                 guard cursor + 2 <= end else { throw .malformed }
-                value += try bytes.i16(cursor, or: ISO.`1449622`.Outline.Error.malformed)
+                value += try bytes.i16(cursor, or: ISO.`14496-22`.Outline.Error.malformed)
                 cursor += 2
             }
             values.append(value)
@@ -107,22 +107,22 @@ extension ISO.`1449622`.GlyfTable {
     }
 
     private func composite(
-        _ bytes: ISO.`1449622`.Bytes,
+        _ bytes: ISO.`14496-22`.Bytes,
         from start: Int,
         to end: Int,
         origin: Double,
-        loca: ISO.`1449622`.LocaTable,
-        hmtx: ISO.`1449622`.HmtxTable,
+        loca: ISO.`14496-22`.LocaTable,
+        hmtx: ISO.`14496-22`.HmtxTable,
         ancestors: [UInt16]
-    ) throws(ISO.`1449622`.Outline.Error) -> ISO.`1449622`.Outline.Glyph {
-        var assembled: [[ISO.`1449622`.Outline.Point]] = []
+    ) throws(ISO.`14496-22`.Outline.Error) -> ISO.`14496-22`.Outline.Glyph {
+        var assembled: [[ISO.`14496-22`.Outline.Point]] = []
         var origin = origin
         var cursor = start
         var more = true
         while more {
             guard cursor + 4 <= end else { throw .malformed }
-            let flags = try bytes.u16(cursor, or: ISO.`1449622`.Outline.Error.malformed)
-            let component = UInt16(try bytes.u16(cursor + 2, or: ISO.`1449622`.Outline.Error.malformed))
+            let flags = try bytes.u16(cursor, or: ISO.`14496-22`.Outline.Error.malformed)
+            let component = UInt16(try bytes.u16(cursor + 2, or: ISO.`14496-22`.Outline.Error.malformed))
             cursor += 4
             more = flags & 0x0020 != 0
 
@@ -133,20 +133,20 @@ extension ISO.`1449622`.GlyfTable {
             let second: Int
             switch (words, offsets) {
             case (true, true):
-                first = try bytes.i16(cursor, or: ISO.`1449622`.Outline.Error.malformed)
-                second = try bytes.i16(cursor + 2, or: ISO.`1449622`.Outline.Error.malformed)
+                first = try bytes.i16(cursor, or: ISO.`14496-22`.Outline.Error.malformed)
+                second = try bytes.i16(cursor + 2, or: ISO.`14496-22`.Outline.Error.malformed)
 
             case (true, false):
-                first = try bytes.u16(cursor, or: ISO.`1449622`.Outline.Error.malformed)
-                second = try bytes.u16(cursor + 2, or: ISO.`1449622`.Outline.Error.malformed)
+                first = try bytes.u16(cursor, or: ISO.`14496-22`.Outline.Error.malformed)
+                second = try bytes.u16(cursor + 2, or: ISO.`14496-22`.Outline.Error.malformed)
 
             case (false, true):
-                first = try bytes.i8(cursor, or: ISO.`1449622`.Outline.Error.malformed)
-                second = try bytes.i8(cursor + 1, or: ISO.`1449622`.Outline.Error.malformed)
+                first = try bytes.i8(cursor, or: ISO.`14496-22`.Outline.Error.malformed)
+                second = try bytes.i8(cursor + 1, or: ISO.`14496-22`.Outline.Error.malformed)
 
             case (false, false):
-                first = try bytes.u8(cursor, or: ISO.`1449622`.Outline.Error.malformed)
-                second = try bytes.u8(cursor + 1, or: ISO.`1449622`.Outline.Error.malformed)
+                first = try bytes.u8(cursor, or: ISO.`14496-22`.Outline.Error.malformed)
+                second = try bytes.u8(cursor + 1, or: ISO.`14496-22`.Outline.Error.malformed)
             }
             cursor += words ? 4 : 2
 
@@ -156,8 +156,8 @@ extension ISO.`1449622`.GlyfTable {
             var yy = 1.0
             let fields = flags & 0x0008 != 0 ? 1 : flags & 0x0040 != 0 ? 2 : flags & 0x0080 != 0 ? 4 : 0
             guard cursor + fields * 2 <= end else { throw .malformed }
-            let scales = try stride(from: cursor, to: cursor + fields * 2, by: 2).map { offset throws(ISO.`1449622`.Outline.Error) in
-                Double(try bytes.i16(offset, or: ISO.`1449622`.Outline.Error.malformed)) / 16384
+            let scales = try stride(from: cursor, to: cursor + fields * 2, by: 2).map { offset throws(ISO.`14496-22`.Outline.Error) in
+                Double(try bytes.i16(offset, or: ISO.`14496-22`.Outline.Error.malformed)) / 16384
             }
             cursor += fields * 2
             switch fields {
@@ -186,7 +186,7 @@ extension ISO.`1449622`.GlyfTable {
                     contour.map { point in
                         let x: Double = xx * point.x + xy * point.y
                         let y: Double = yx * point.x + yy * point.y
-                        return ISO.`1449622`.Outline.Point(x: x, y: y, isOnCurve: point.isOnCurve)
+                        return ISO.`14496-22`.Outline.Point(x: x, y: y, isOnCurve: point.isOnCurve)
                     }
                 }
             }
@@ -211,7 +211,7 @@ extension ISO.`1449622`.GlyfTable {
             }
             if dx != 0 || dy != 0 {
                 part = part.map { contour in
-                    contour.map { ISO.`1449622`.Outline.Point(x: $0.x + dx, y: $0.y + dy, isOnCurve: $0.isOnCurve) }
+                    contour.map { ISO.`14496-22`.Outline.Point(x: $0.x + dx, y: $0.y + dy, isOnCurve: $0.isOnCurve) }
                 }
             }
             assembled.append(contentsOf: part)

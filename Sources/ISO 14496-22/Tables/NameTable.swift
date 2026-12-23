@@ -1,4 +1,4 @@
-extension ISO.`1449622` {
+extension ISO.`14496-22` {
     public struct NameTable: Sendable, Equatable {
         public let format: UInt16
 
@@ -14,10 +14,10 @@ extension ISO.`1449622` {
     }
 }
 
-extension ISO.`1449622`.NameTable {
+extension ISO.`14496-22`.NameTable {
     public var fontFamily: String? { strings[.fontFamily] }
 
     public var postScriptName: String? { strings[.postScriptName] }
 }
 
-extension ISO.`1449622`.NameTable: Swift.Hashable {}
+extension ISO.`14496-22`.NameTable: Swift.Hashable {}

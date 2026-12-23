@@ -1,7 +1,7 @@
 internal import Binary
 public import Byte
 
-extension ISO.`1449622` {
+extension ISO.`14496-22` {
 
     public struct FontSubsetter: Sendable {
 
@@ -13,7 +13,7 @@ extension ISO.`1449622` {
     }
 }
 
-extension ISO.`1449622`.FontSubsetter {
+extension ISO.`14496-22`.FontSubsetter {
 
     public func subset(characters: Set<Character>) throws(SubsetError) -> [Byte] {
         var glyphs = Set<UInt16>()
@@ -88,13 +88,13 @@ extension ISO.`1449622`.FontSubsetter {
     }
 }
 
-extension ISO.`1449622`.FontSubsetter {
+extension ISO.`14496-22`.FontSubsetter {
 
     private func buildGlyfAndLoca(
         sortedGlyphs: [UInt16],
         oldToNew: [UInt16: UInt16],
-        loca: ISO.`1449622`.LocaTable,
-        glyf: ISO.`1449622`.GlyfTable
+        loca: ISO.`14496-22`.LocaTable,
+        glyf: ISO.`14496-22`.GlyfTable
     ) -> (glyfData: [Byte], locaOffsets: [UInt32]) {
         var newGlyfData = [Byte]()
         var newLocaOffsets = [UInt32]()
@@ -144,7 +144,7 @@ extension ISO.`1449622`.FontSubsetter {
         var hasMoreComponents = true
 
         while hasMoreComponents && offset + 4 <= data.count {
-            let component = ISO.`1449622`.Bytes(data)
+            let component = ISO.`14496-22`.Bytes(data)
             let flags: UInt16 = component.integer(at: offset)
             let oldGlyphID: UInt16 = component.integer(at: offset + 2)
 
@@ -628,7 +628,7 @@ extension ISO.`1449622`.FontSubsetter {
     }
 }
 
-extension ISO.`1449622`.FontSubsetter {
+extension ISO.`14496-22`.FontSubsetter {
 
     private static func codePoints(of characters: Set<Character>) -> [UInt32] {
         var result: [UInt32] = []
@@ -647,5 +647,5 @@ extension ISO.`1449622`.FontSubsetter {
     }
 }
 
-extension ISO.`1449622`.FontSubsetter: Swift.Equatable {}
-extension ISO.`1449622`.FontSubsetter: Swift.Hashable {}
+extension ISO.`14496-22`.FontSubsetter: Swift.Equatable {}
+extension ISO.`14496-22`.FontSubsetter: Swift.Hashable {}

@@ -1,6 +1,6 @@
 public import Byte
 
-extension ISO.`1449622` {
+extension ISO.`14496-22` {
 
     public struct FontFile: Sendable, Equatable {
 
@@ -66,7 +66,7 @@ extension ISO.`1449622` {
     }
 }
 
-extension ISO.`1449622`.FontFile {
+extension ISO.`14496-22`.FontFile {
 
     public var postScriptName: String {
         name.postScriptName ?? name.fontFamily ?? "Unknown"
@@ -113,4 +113,4 @@ extension ISO.`1449622`.FontFile {
     }
 }
 
-extension ISO.`1449622`.FontFile: Swift.Hashable {}
+extension ISO.`14496-22`.FontFile: Swift.Hashable {}

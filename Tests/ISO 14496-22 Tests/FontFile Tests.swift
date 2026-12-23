@@ -8,14 +8,14 @@ struct `Parsing Tests` {
 
     @Test
     func `Rejects empty data`() {
-        #expect(throws: ISO.`1449622`.FontFile.ParsingError.self) {
-            _ = try ISO.`1449622`.FontFile(data: [Byte]())
+        #expect(throws: ISO.`14496-22`.FontFile.ParsingError.self) {
+            _ = try ISO.`14496-22`.FontFile(data: [Byte]())
         }
     }
 
     @Test
     func `Parsing errors are equal when case and message are`() {
-        typealias Failure = ISO.`1449622`.FontFile.ParsingError
+        typealias Failure = ISO.`14496-22`.FontFile.ParsingError
         #expect(Failure.missingTable("head") == .missingTable("head"))
         #expect(Failure.missingTable("head") != .missingTable("hhea"))
         #expect(Failure.missingTable("head") != .invalidData("head"))
@@ -25,8 +25,8 @@ struct `Parsing Tests` {
     @Test
     func `Rejects data too small for header`() {
         let smallData = [0, 1, 0, 0].map(Byte.init(bitPattern:))
-        #expect(throws: ISO.`1449622`.FontFile.ParsingError.self) {
-            _ = try ISO.`1449622`.FontFile(data: smallData)
+        #expect(throws: ISO.`14496-22`.FontFile.ParsingError.self) {
+            _ = try ISO.`14496-22`.FontFile(data: smallData)
         }
     }
 
@@ -34,8 +34,8 @@ struct `Parsing Tests` {
     func `Rejects invalid sfnt version`() {
 
         let invalidData = [0xFF, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0, 0, 0, 0, 0].map(Byte.init(bitPattern:))
-        #expect(throws: ISO.`1449622`.FontFile.ParsingError.self) {
-            _ = try ISO.`1449622`.FontFile(data: invalidData)
+        #expect(throws: ISO.`14496-22`.FontFile.ParsingError.self) {
+            _ = try ISO.`14496-22`.FontFile(data: invalidData)
         }
     }
 }
@@ -50,7 +50,7 @@ struct `Name Tests` {
         let record: [UInt8] = [0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x00, UInt8(string.count), 0x00, 0x00]
         let data = (header + record + string).map(Byte.init(bitPattern:))
 
-        let name = try ISO.`1449622`.FontFile.parseName(
+        let name = try ISO.`14496-22`.FontFile.parseName(
             data: data,
             tableOffsets: ["name": (offset: 0, length: UInt32(data.count))]
         )
@@ -64,7 +64,7 @@ struct `Head Tests` {
 
     @Test
     func `Default initialization`() {
-        let head = ISO.`1449622`.HeadTable()
+        let head = ISO.`14496-22`.HeadTable()
         #expect(head.majorVersion == 1)
         #expect(head.minorVersion == 0)
         #expect(head.unitsPerEm == 1000)
@@ -73,7 +73,7 @@ struct `Head Tests` {
 
     @Test
     func `Options option set`() {
-        let flags: ISO.`1449622`.HeadTable.Options = [.baselineAtY0, .leftSidebearingAtX0]
+        let flags: ISO.`14496-22`.HeadTable.Options = [.baselineAtY0, .leftSidebearingAtX0]
         #expect(flags.contains(.baselineAtY0))
         #expect(flags.contains(.leftSidebearingAtX0))
         #expect(!flags.contains(.instructionsDependOnPointSize))
@@ -86,11 +86,11 @@ struct `Hmtx Tests` {
     @Test
     func `Advance width lookup`() {
         let metrics = [
-            ISO.`1449622`.LongHorMetric(advanceWidth: 500, leftSideBearing: 50),
-            ISO.`1449622`.LongHorMetric(advanceWidth: 600, leftSideBearing: 60),
-            ISO.`1449622`.LongHorMetric(advanceWidth: 700, leftSideBearing: 70),
+            ISO.`14496-22`.LongHorMetric(advanceWidth: 500, leftSideBearing: 50),
+            ISO.`14496-22`.LongHorMetric(advanceWidth: 600, leftSideBearing: 60),
+            ISO.`14496-22`.LongHorMetric(advanceWidth: 700, leftSideBearing: 70),
         ]
-        let table = ISO.`1449622`.HmtxTable(
+        let table = ISO.`14496-22`.HmtxTable(
             hMetrics: metrics,
             leftSideBearings: [80, 90],
             numberOfHMetrics: 3
@@ -107,10 +107,10 @@ struct `Hmtx Tests` {
     @Test
     func `Left side bearing lookup`() {
         let metrics = [
-            ISO.`1449622`.LongHorMetric(advanceWidth: 500, leftSideBearing: 50),
-            ISO.`1449622`.LongHorMetric(advanceWidth: 600, leftSideBearing: 60),
+            ISO.`14496-22`.LongHorMetric(advanceWidth: 500, leftSideBearing: 50),
+            ISO.`14496-22`.LongHorMetric(advanceWidth: 600, leftSideBearing: 60),
         ]
-        let table = ISO.`1449622`.HmtxTable(
+        let table = ISO.`14496-22`.HmtxTable(
             hMetrics: metrics,
             leftSideBearings: [80, 90],
             numberOfHMetrics: 2
@@ -133,7 +133,7 @@ struct `Cmap Tests` {
             66: 2,
             67: 3,
         ]
-        let table = ISO.`1449622`.CmapTable(
+        let table = ISO.`14496-22`.CmapTable(
             version: 0,
             encodingRecords: [],
             unicodeMapping: mapping
@@ -145,10 +145,10 @@ struct `Cmap Tests` {
         #expect(table.glyphIndex(for: 68) == nil)
     }
 
-    private func cmap(platformID: UInt8, encodingID: UInt8, subtable: [UInt8]) throws(ISO.`1449622`.FontFile.ParsingError) -> ISO.`1449622`.CmapTable {
+    private func cmap(platformID: UInt8, encodingID: UInt8, subtable: [UInt8]) throws(ISO.`14496-22`.FontFile.ParsingError) -> ISO.`14496-22`.CmapTable {
         let header: [UInt8] = [0x00, 0x00, 0x00, 0x01, 0x00, platformID, 0x00, encodingID, 0x00, 0x00, 0x00, 0x0C]
         let data = (header + subtable).map(Byte.init(bitPattern:))
-        return try ISO.`1449622`.FontFile.parseCmap(
+        return try ISO.`14496-22`.FontFile.parseCmap(
             data: data,
             tableOffsets: ["cmap": (offset: 0, length: UInt32(data.count))]
         )
@@ -157,7 +157,7 @@ struct `Cmap Tests` {
     @Test
     func `Rejects an unsupported cmap format`() {
         let subtable: [UInt8] = [0x00, 0x02, 0x00, 0x06, 0x00, 0x00]
-        do throws(ISO.`1449622`.FontFile.ParsingError) {
+        do throws(ISO.`14496-22`.FontFile.ParsingError) {
             let table = try cmap(platformID: 3, encodingID: 1, subtable: subtable)
             Issue.record("Parsed an unsupported format as \(table.unicodeMapping)")
         } catch {
@@ -209,39 +209,39 @@ private enum Fixture {
 
     static let font = font(mapping: mapping)
 
-    static func font(mapping: [UInt32: UInt16]) -> ISO.`1449622`.FontFile {
-        ISO.`1449622`.FontFile(
+    static func font(mapping: [UInt32: UInt16]) -> ISO.`14496-22`.FontFile {
+        ISO.`14496-22`.FontFile(
             data: [],
-            head: ISO.`1449622`.HeadTable(),
-            hhea: ISO.`1449622`.HheaTable(
+            head: ISO.`14496-22`.HeadTable(),
+            hhea: ISO.`14496-22`.HheaTable(
                 ascender: 800,
                 descender: -200,
                 lineGap: 0,
                 advanceWidthMax: 580,
                 numberOfHMetrics: 9
             ),
-            hmtx: ISO.`1449622`.HmtxTable(
-                hMetrics: (0..<9).map { ISO.`1449622`.LongHorMetric(advanceWidth: 500 + UInt16($0) * 10, leftSideBearing: 0) },
+            hmtx: ISO.`14496-22`.HmtxTable(
+                hMetrics: (0..<9).map { ISO.`14496-22`.LongHorMetric(advanceWidth: 500 + UInt16($0) * 10, leftSideBearing: 0) },
                 leftSideBearings: [],
                 numberOfHMetrics: 9
             ),
-            maxp: ISO.`1449622`.MaxpTable(numGlyphs: 9),
-            cmap: ISO.`1449622`.CmapTable(version: 0, encodingRecords: [], unicodeMapping: mapping),
-            name: ISO.`1449622`.NameTable(format: 0, nameRecords: [], strings: [.postScriptName: "Fixture-Regular"]),
-            post: ISO.`1449622`.PostTable(
-                version: ISO.`1449622`.Fixed(integer: 3, fraction: 0),
+            maxp: ISO.`14496-22`.MaxpTable(numGlyphs: 9),
+            cmap: ISO.`14496-22`.CmapTable(version: 0, encodingRecords: [], unicodeMapping: mapping),
+            name: ISO.`14496-22`.NameTable(format: 0, nameRecords: [], strings: [.postScriptName: "Fixture-Regular"]),
+            post: ISO.`14496-22`.PostTable(
+                version: ISO.`14496-22`.Fixed(integer: 3, fraction: 0),
                 italicAngle: 0,
                 underlinePosition: -100,
                 underlineThickness: 50,
                 isFixedPitch: false
             ),
-            loca: ISO.`1449622`.LocaTable(offsets: offsets),
-            glyf: ISO.`1449622`.GlyfTable(data: glyphs.flatMap { $0 }, tableOffset: 0)
+            loca: ISO.`14496-22`.LocaTable(offsets: offsets),
+            glyf: ISO.`14496-22`.GlyfTable(data: glyphs.flatMap { $0 }, tableOffset: 0)
         )
     }
 
-    static func serialized(_ characters: Set<Character>) throws(ISO.`1449622`.FontSubsetter.SubsetError) -> [Byte] {
-        try ISO.`1449622`.FontSubsetter(fontFile: font).subset(characters: characters)
+    static func serialized(_ characters: Set<Character>) throws(ISO.`14496-22`.FontSubsetter.SubsetError) -> [Byte] {
+        try ISO.`14496-22`.FontSubsetter(fontFile: font).subset(characters: characters)
     }
 
     static var characters: Set<Character> {
@@ -254,7 +254,7 @@ struct `Serialization Tests` {
 
     @Test
     func `Parses a serialized font`() throws {
-        let fontFile = try ISO.`1449622`.FontFile(data: Fixture.serialized(Fixture.characters))
+        let fontFile = try ISO.`14496-22`.FontFile(data: Fixture.serialized(Fixture.characters))
 
         #expect(fontFile.head.unitsPerEm == 1000)
         #expect(fontFile.head.magicNumber == 0x5F0F_3CF5)
@@ -268,14 +268,14 @@ struct `Serialization Tests` {
     @Test
     func `Rejects a truncated serialized font`() throws {
         let truncated = try Array(Fixture.serialized(Fixture.characters).prefix(40))
-        #expect(throws: ISO.`1449622`.FontFile.ParsingError.self) {
-            _ = try ISO.`1449622`.FontFile(data: truncated)
+        #expect(throws: ISO.`14496-22`.FontFile.ParsingError.self) {
+            _ = try ISO.`14496-22`.FontFile(data: truncated)
         }
     }
 
     @Test
     func `Parses loca and glyf tables of a serialized font`() throws {
-        let fontFile = try ISO.`1449622`.FontFile(data: Fixture.serialized(Fixture.characters))
+        let fontFile = try ISO.`14496-22`.FontFile(data: Fixture.serialized(Fixture.characters))
 
         let loca = try #require(fontFile.loca)
         let glyf = try #require(fontFile.glyf)
@@ -311,7 +311,7 @@ struct `Subsetter Tests` {
 
         #expect(try subsetData.count < Fixture.serialized(Fixture.characters).count)
 
-        let subsetFont = try ISO.`1449622`.FontFile(data: subsetData)
+        let subsetFont = try ISO.`14496-22`.FontFile(data: subsetData)
         #expect(subsetFont.head.magicNumber == 0x5F0F_3CF5)
         #expect(subsetFont.maxp.numGlyphs == 7)
         #expect(subsetFont.cmap.glyphIndex(for: 65) != nil)
@@ -320,7 +320,7 @@ struct `Subsetter Tests` {
 
     @Test
     func `Subsets to minimal character set`() throws {
-        let subsetFont = try ISO.`1449622`.FontFile(data: Fixture.serialized(["H", "e", "l", "o"]))
+        let subsetFont = try ISO.`14496-22`.FontFile(data: Fixture.serialized(["H", "e", "l", "o"]))
 
         #expect(subsetFont.maxp.numGlyphs == 5)
         #expect(subsetFont.cmap.glyphIndex(for: UInt32(Character("H").asciiValue!)) != nil)
@@ -331,10 +331,10 @@ struct `Subsetter Tests` {
 
     @Test
     func `Subsets by glyph and reports the renumbering`() throws {
-        let subset = try ISO.`1449622`.FontSubsetter(fontFile: Fixture.font).subset(glyphs: [6])
+        let subset = try ISO.`14496-22`.FontSubsetter(fontFile: Fixture.font).subset(glyphs: [6])
 
         #expect(subset.renumbering == [0: 0, 5: 1, 6: 2, 7: 3])
-        let subsetFont = try ISO.`1449622`.FontFile(data: subset.data)
+        let subsetFont = try ISO.`14496-22`.FontFile(data: subset.data)
         #expect(subsetFont.maxp.numGlyphs == 4)
         #expect(subsetFont.hmtx.advanceWidth(for: 1) == Fixture.font.hmtx.advanceWidth(for: 5))
     }
@@ -342,7 +342,7 @@ struct `Subsetter Tests` {
     @Test
     func `Subset font checksum adjustment balances the whole font`() throws {
         let subsetData = try Fixture.serialized(Fixture.characters)
-        let subsetFont = try ISO.`1449622`.FontFile(data: subsetData)
+        let subsetFont = try ISO.`14496-22`.FontFile(data: subsetData)
 
         let padded = subsetData + Array(repeating: Byte(bitPattern: 0), count: (4 - subsetData.count % 4) % 4)
         let sum = stride(from: 0, to: padded.count, by: 4).reduce(UInt32(0)) { sum, index in
@@ -357,8 +357,8 @@ struct `Subsetter Tests` {
     func `Subsetting keeps a run of consecutive code points mapped to consecutive glyphs`() throws {
         let mapping: [UInt32: UInt16] = [65: 1, 66: 2, 67: 3]
         let font = Fixture.font(mapping: mapping)
-        let subsetFont = try ISO.`1449622`.FontFile(
-            data: ISO.`1449622`.FontSubsetter(fontFile: font).subset(characters: ["A", "B", "C"])
+        let subsetFont = try ISO.`14496-22`.FontFile(
+            data: ISO.`14496-22`.FontSubsetter(fontFile: font).subset(characters: ["A", "B", "C"])
         )
 
         #expect(subsetFont.cmap.unicodeMapping == mapping)
@@ -369,8 +369,8 @@ struct `Subsetter Tests` {
         let mapping: [UInt32: UInt16] = [65: 5, 0x1F600: 2, 0x1F601: 3, 0x1F680: 8]
         let font = Fixture.font(mapping: mapping)
         let characters: Set<Character> = ["A", "\u{1F600}", "\u{1F601}", "\u{1F680}"]
-        let subsetFont = try ISO.`1449622`.FontFile(
-            data: ISO.`1449622`.FontSubsetter(fontFile: font).subset(characters: characters)
+        let subsetFont = try ISO.`14496-22`.FontFile(
+            data: ISO.`14496-22`.FontSubsetter(fontFile: font).subset(characters: characters)
         )
 
         #expect(subsetFont.maxp.numGlyphs == 5)
@@ -380,7 +380,7 @@ struct `Subsetter Tests` {
 
     @Test
     func `Subsetting keeps and renumbers composite components`() throws {
-        let subsetFont = try ISO.`1449622`.FontFile(data: Fixture.serialized(["\u{C1}"]))
+        let subsetFont = try ISO.`14496-22`.FontFile(data: Fixture.serialized(["\u{C1}"]))
 
         #expect(subsetFont.maxp.numGlyphs == 4)
         let loca = try #require(subsetFont.loca)
@@ -397,14 +397,14 @@ struct `Directory Tests` {
     private static func font(
         platformID: Int = 3,
         adding tables: [(tag: String, bytes: [UInt8])] = []
-    ) throws(ISO.`1449622`.FontFile.ParsingError) -> ISO.`1449622`.FontFile {
+    ) throws(ISO.`14496-22`.FontFile.ParsingError) -> ISO.`14496-22`.FontFile {
         let zeros = { (count: Int) in [UInt8](repeating: 0, count: count) }
         let hhea = Build.be32(0x0001_0000) + Build.be16(750) + Build.be16(-250) + Build.be16(90) + zeros(24) + Build.be16(2)
         let hmtx = Build.be16(500) + Build.be16(0) + Build.be16(600) + Build.be16(0)
         let subtable = Build.be16(6) + Build.be16(12) + Build.be16(0) + Build.be16(0x41) + Build.be16(1) + Build.be16(1)
         let cmap = Build.be16(0) + Build.be16(1) + Build.be16(platformID) + Build.be16(1) + Build.be32(12) + subtable
         let record = Build.be16(platformID) + Build.be16(1) + Build.be16(0x0409) + Build.be16(1) + Build.be16(0) + Build.be16(0)
-        return try ISO.`1449622`.FontFile(
+        return try ISO.`14496-22`.FontFile(
             data: Build.file(
                 [
                     ("head", zeros(54)),
@@ -459,21 +459,21 @@ struct `Fixed Tests` {
 
     @Test
     func `Integer value`() {
-        let fixed = ISO.`1449622`.Fixed(integer: 12, fraction: 0)
+        let fixed = ISO.`14496-22`.Fixed(integer: 12, fraction: 0)
         #expect(fixed.doubleValue == 12.0)
     }
 
     @Test
     func `Fractional value`() {
 
-        let fixed = ISO.`1449622`.Fixed(integer: 0, fraction: 32768)
+        let fixed = ISO.`14496-22`.Fixed(integer: 0, fraction: 32768)
         #expect(fixed.doubleValue == 0.5)
     }
 
     @Test
     func `Raw value initialization`() {
 
-        let fixed = ISO.`1449622`.Fixed(rawValue: 0x0001_0000)
+        let fixed = ISO.`14496-22`.Fixed(rawValue: 0x0001_0000)
         #expect(fixed.integer == 1)
         #expect(fixed.fraction == 0)
         #expect(fixed.doubleValue == 1.0)

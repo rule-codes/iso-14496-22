@@ -1,4 +1,4 @@
-extension ISO.`1449622` {
+extension ISO.`14496-22` {
     public struct LocaTable: Sendable, Equatable {
         public let offsets: [UInt32]
 
@@ -8,7 +8,7 @@ extension ISO.`1449622` {
     }
 }
 
-extension ISO.`1449622`.LocaTable {
+extension ISO.`14496-22`.LocaTable {
     public func glyphRange(for glyphIndex: UInt16) -> (start: UInt32, end: UInt32)? {
         let index = Int(glyphIndex)
         guard index + 1 < offsets.count else { return nil }
@@ -16,4 +16,4 @@ extension ISO.`1449622`.LocaTable {
     }
 }
 
-extension ISO.`1449622`.LocaTable: Swift.Hashable {}
+extension ISO.`14496-22`.LocaTable: Swift.Hashable {}

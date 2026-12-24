@@ -29,7 +29,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 ### ISO_14496_22
 
-- `ISO.14496-22` (typealias)
 - `ISO.14496.22` (enum)
 - `ISO.14496.22.CFF` (struct)
 - `ISO.14496.22.CmapTable` (struct)

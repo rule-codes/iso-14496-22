@@ -1,7 +1,9 @@
 public import Byte
+import Product_Macro
 
 extension ISO.`14496`.`22` {
 
+    @Memberwise
     public struct FontFile: Sendable, Equatable {
 
         public let data: [Byte]
@@ -20,49 +22,17 @@ extension ISO.`14496`.`22` {
 
         public let post: PostTable
 
-        public let os2: OS2?
+        @Default(nil) public let os2: OS2?
 
-        public let loca: LocaTable?
+        @Default(nil) public let loca: LocaTable?
 
-        public let glyf: GlyfTable?
+        @Default(nil) public let glyf: GlyfTable?
 
-        public let cff: CFF?
+        @Default(nil) public let cff: CFF?
 
-        public let kern: Kern?
+        @Default(nil) public let kern: Kern?
 
-        public let gpos: GPOS?
-
-        public init(
-            data: [Byte],
-            head: HeadTable,
-            hhea: HheaTable,
-            hmtx: HmtxTable,
-            maxp: MaxpTable,
-            cmap: CmapTable,
-            name: NameTable,
-            post: PostTable,
-            os2: OS2? = nil,
-            loca: LocaTable? = nil,
-            glyf: GlyfTable? = nil,
-            cff: CFF? = nil,
-            kern: Kern? = nil,
-            gpos: GPOS? = nil
-        ) {
-            self.data = data
-            self.head = head
-            self.hhea = hhea
-            self.hmtx = hmtx
-            self.maxp = maxp
-            self.cmap = cmap
-            self.name = name
-            self.post = post
-            self.os2 = os2
-            self.loca = loca
-            self.glyf = glyf
-            self.cff = cff
-            self.kern = kern
-            self.gpos = gpos
-        }
+        @Default(nil) public let gpos: GPOS?
     }
 }
 

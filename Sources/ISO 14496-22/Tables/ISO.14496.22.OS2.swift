@@ -1,7 +1,9 @@
 public import Byte
+import Product_Macro
 
 extension ISO.`14496`.`22` {
 
+    @Memberwise
     public struct OS2: Sendable, Equatable {
 
         public let version: UInt16
@@ -64,105 +66,23 @@ extension ISO.`14496`.`22` {
 
         public let usWinDescent: UInt16
 
-        public let ulCodePageRange1: UInt32?
+        @Default(nil) public let ulCodePageRange1: UInt32?
 
-        public let ulCodePageRange2: UInt32?
+        @Default(nil) public let ulCodePageRange2: UInt32?
 
-        public let sxHeight: Int16?
+        @Default(nil) public let sxHeight: Int16?
 
-        public let sCapHeight: Int16?
+        @Default(nil) public let sCapHeight: Int16?
 
-        public let usDefaultChar: UInt16?
+        @Default(nil) public let usDefaultChar: UInt16?
 
-        public let usBreakChar: UInt16?
+        @Default(nil) public let usBreakChar: UInt16?
 
-        public let usMaxContext: UInt16?
+        @Default(nil) public let usMaxContext: UInt16?
 
-        public let usLowerOpticalPointSize: UInt16?
+        @Default(nil) public let usLowerOpticalPointSize: UInt16?
 
-        public let usUpperOpticalPointSize: UInt16?
-
-        public init(
-            version: UInt16,
-            xAvgCharWidth: Int16,
-            usWeightClass: UInt16,
-            usWidthClass: UInt16,
-            fsType: Embedding,
-            ySubscriptXSize: Int16,
-            ySubscriptYSize: Int16,
-            ySubscriptXOffset: Int16,
-            ySubscriptYOffset: Int16,
-            ySuperscriptXSize: Int16,
-            ySuperscriptYSize: Int16,
-            ySuperscriptXOffset: Int16,
-            ySuperscriptYOffset: Int16,
-            yStrikeoutSize: Int16,
-            yStrikeoutPosition: Int16,
-            sFamilyClass: Int16,
-            panose: [UInt8],
-            ulUnicodeRange1: UInt32,
-            ulUnicodeRange2: UInt32,
-            ulUnicodeRange3: UInt32,
-            ulUnicodeRange4: UInt32,
-            achVendID: Tag,
-            fsSelection: Selection,
-            usFirstCharIndex: UInt16,
-            usLastCharIndex: UInt16,
-            sTypoAscender: Int16,
-            sTypoDescender: Int16,
-            sTypoLineGap: Int16,
-            usWinAscent: UInt16,
-            usWinDescent: UInt16,
-            ulCodePageRange1: UInt32? = nil,
-            ulCodePageRange2: UInt32? = nil,
-            sxHeight: Int16? = nil,
-            sCapHeight: Int16? = nil,
-            usDefaultChar: UInt16? = nil,
-            usBreakChar: UInt16? = nil,
-            usMaxContext: UInt16? = nil,
-            usLowerOpticalPointSize: UInt16? = nil,
-            usUpperOpticalPointSize: UInt16? = nil
-        ) {
-            self.version = version
-            self.xAvgCharWidth = xAvgCharWidth
-            self.usWeightClass = usWeightClass
-            self.usWidthClass = usWidthClass
-            self.fsType = fsType
-            self.ySubscriptXSize = ySubscriptXSize
-            self.ySubscriptYSize = ySubscriptYSize
-            self.ySubscriptXOffset = ySubscriptXOffset
-            self.ySubscriptYOffset = ySubscriptYOffset
-            self.ySuperscriptXSize = ySuperscriptXSize
-            self.ySuperscriptYSize = ySuperscriptYSize
-            self.ySuperscriptXOffset = ySuperscriptXOffset
-            self.ySuperscriptYOffset = ySuperscriptYOffset
-            self.yStrikeoutSize = yStrikeoutSize
-            self.yStrikeoutPosition = yStrikeoutPosition
-            self.sFamilyClass = sFamilyClass
-            self.panose = panose
-            self.ulUnicodeRange1 = ulUnicodeRange1
-            self.ulUnicodeRange2 = ulUnicodeRange2
-            self.ulUnicodeRange3 = ulUnicodeRange3
-            self.ulUnicodeRange4 = ulUnicodeRange4
-            self.achVendID = achVendID
-            self.fsSelection = fsSelection
-            self.usFirstCharIndex = usFirstCharIndex
-            self.usLastCharIndex = usLastCharIndex
-            self.sTypoAscender = sTypoAscender
-            self.sTypoDescender = sTypoDescender
-            self.sTypoLineGap = sTypoLineGap
-            self.usWinAscent = usWinAscent
-            self.usWinDescent = usWinDescent
-            self.ulCodePageRange1 = ulCodePageRange1
-            self.ulCodePageRange2 = ulCodePageRange2
-            self.sxHeight = sxHeight
-            self.sCapHeight = sCapHeight
-            self.usDefaultChar = usDefaultChar
-            self.usBreakChar = usBreakChar
-            self.usMaxContext = usMaxContext
-            self.usLowerOpticalPointSize = usLowerOpticalPointSize
-            self.usUpperOpticalPointSize = usUpperOpticalPointSize
-        }
+        @Default(nil) public let usUpperOpticalPointSize: UInt16?
     }
 }
 

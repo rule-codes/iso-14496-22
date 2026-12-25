@@ -1,5 +1,8 @@
+import Product_Macro
+
 extension ISO.`14496`.`22` {
 
+    @Memberwise
     public struct NameRecord: Sendable, Equatable {
         public let platformID: PlatformID
 
@@ -12,22 +15,6 @@ extension ISO.`14496`.`22` {
         public let length: UInt16
 
         public let stringOffset: UInt16
-
-        public init(
-            platformID: PlatformID,
-            encodingID: UInt16,
-            languageID: UInt16,
-            nameID: NameID,
-            length: UInt16,
-            stringOffset: UInt16
-        ) {
-            self.platformID = platformID
-            self.encodingID = encodingID
-            self.languageID = languageID
-            self.nameID = nameID
-            self.length = length
-            self.stringOffset = stringOffset
-        }
     }
 }
 

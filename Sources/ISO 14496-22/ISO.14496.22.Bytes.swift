@@ -1,4 +1,8 @@
+internal import Binary
 internal import Byte
+internal import Cardinal
+internal import Ordinal
+internal import Span
 
 extension ISO.`14496`.`22` {
 
@@ -19,38 +23,56 @@ extension ISO.`14496`.`22`.Bytes {
     }
 
     func u8<E: Swift::Error>(_ offset: Int, or error: E) throws(E) -> Int {
-        guard has(1, at: offset) else { throw error }
-        return Int(storage[offset].underlying)
+        Int(try read(UInt8.self, at: offset, or: error))
     }
 
     func i8<E: Swift::Error>(_ offset: Int, or error: E) throws(E) -> Int {
-        guard has(1, at: offset) else { throw error }
-        return Int(Int8(bitPattern: storage[offset].underlying))
+        Int(try read(Int8.self, at: offset, or: error))
     }
 
     func u16<E: Swift::Error>(_ offset: Int, or error: E) throws(E) -> Int {
-        guard has(2, at: offset) else { throw error }
-        return Int(storage[offset].underlying) << 8 | Int(storage[offset + 1].underlying)
+        Int(try read(UInt16.self, at: offset, or: error))
     }
 
     func i16<E: Swift::Error>(_ offset: Int, or error: E) throws(E) -> Int {
-        Int(Int16(truncatingIfNeeded: try u16(offset, or: error)))
+        Int(try read(Int16.self, at: offset, or: error))
     }
 
     func u32<E: Swift::Error>(_ offset: Int, or error: E) throws(E) -> Int {
-        try u16(offset, or: error) << 16 | u16(offset + 2, or: error)
+        Int(try read(UInt32.self, at: offset, or: error))
     }
 
     func i32<E: Swift::Error>(_ offset: Int, or error: E) throws(E) -> Int {
-        Int(Int32(truncatingIfNeeded: try u32(offset, or: error)))
+        Int(try read(Int32.self, at: offset, or: error))
     }
 
     func unsigned<E: Swift::Error>(_ offset: Int, size: Int, or error: E) throws(E) -> Int {
         guard has(size, at: offset) else { throw error }
-        return storage[offset..<(offset + size)].reduce(0) { $0 << 8 | Int($1.underlying) }
+        return Int(try read(UInt32.self, at: offset, size: size, or: error))
     }
 
     func integer<T: FixedWidthInteger>(at offset: Int) -> T {
-        storage[offset..<(offset + T.bitWidth / 8)].reduce(0) { $0 << 8 | T(truncatingIfNeeded: $1.underlying) }
+        do throws(Malformed) {
+            return try read(T.self, at: offset, or: Malformed())
+        } catch {
+            preconditionFailure("the integer lies outside the bytes")
+        }
+    }
+
+    private struct Malformed: Swift::Error {}
+
+    private func read<T: FixedWidthInteger, E: Swift::Error>(
+        _: T.Type,
+        at offset: Int,
+        size: Int = T.bitWidth / 8,
+        or failure: E
+    ) throws(E) -> T {
+        guard offset >= 0, size >= 0 else { throw failure }
+        do throws(Binary.Reader<Swift.Span<Byte>>.Error) {
+            var reader = try Binary.Reader(storage: storage.span, index: Ordinal(UInt(offset)))
+            return try reader.integer(T.self, byteCount: Cardinal(UInt(size)), endianness: .big)
+        } catch {
+            throw failure
+        }
     }
 }

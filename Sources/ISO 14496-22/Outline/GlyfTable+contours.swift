@@ -6,10 +6,12 @@ extension ISO.`14496`.`22`.GlyfTable {
         _ glyphIndex: UInt16,
         loca: ISO.`14496`.`22`.LocaTable,
         hmtx: ISO.`14496`.`22`.HmtxTable,
-        ancestors: [UInt16]
+        ancestors: [UInt16],
+        work: inout ISO.`14496`.`22`.Outline.Work
     ) throws(ISO.`14496`.`22`.Outline.Error) -> ISO.`14496`.`22`.Outline.Glyph {
         guard let range = loca.glyphRange(for: glyphIndex) else { throw .glyph(glyphIndex) }
         guard ancestors.count < ISO.`14496`.`22`.Outline.nestingLimit, !ancestors.contains(glyphIndex) else { throw .nesting }
+        try work.spend()
         let start = Int(range.start)
         let end = Int(range.end)
         guard let bytes = ISO.`14496`.`22`.Bytes(data).part(at: start, count: end - start) else { throw .malformed }
@@ -20,9 +22,11 @@ extension ISO.`14496`.`22`.GlyfTable {
         let minimum = try bytes.i16(2, or: ISO.`14496`.`22`.Outline.Error.malformed)
         let origin = Double(minimum) - Double(hmtx.leftSideBearing(for: glyphIndex))
         guard contourCount < 0 else {
-            return .init(contours: try simple(bytes.from(10), contourCount: contourCount), origin: origin)
+            let contours = try simple(bytes.from(10), contourCount: contourCount)
+            try work.spend(contours.reduce(0) { $0 + $1.count })
+            return .init(contours: contours, origin: origin)
         }
-        return try composite(bytes.from(10), origin: origin, loca: loca, hmtx: hmtx, ancestors: ancestors + [glyphIndex])
+        return try composite(bytes.from(10), origin: origin, loca: loca, hmtx: hmtx, ancestors: ancestors + [glyphIndex], work: &work)
     }
 }
 
@@ -102,7 +106,8 @@ extension ISO.`14496`.`22`.GlyfTable {
         origin: Double,
         loca: ISO.`14496`.`22`.LocaTable,
         hmtx: ISO.`14496`.`22`.HmtxTable,
-        ancestors: [UInt16]
+        ancestors: [UInt16],
+        work: inout ISO.`14496`.`22`.Outline.Work
     ) throws(ISO.`14496`.`22`.Outline.Error) -> ISO.`14496`.`22`.Outline.Glyph {
         var assembled: [[ISO.`14496`.`22`.Outline.Point]] = []
         var origin = origin
@@ -153,7 +158,7 @@ extension ISO.`14496`.`22`.GlyfTable {
                 yy = try factor(&rest)
             }
 
-            let child = try glyph(component, loca: loca, hmtx: hmtx, ancestors: ancestors)
+            let child = try glyph(component, loca: loca, hmtx: hmtx, ancestors: ancestors, work: &work)
             var part = child.contours
             if flags & 0x00C8 != 0 {
                 part = part.map { contour in

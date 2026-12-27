@@ -4,6 +4,8 @@ extension ISO.`14496`.`22`.Outline {
 
         case absent
 
+        case budget
+
         case glyph(UInt16)
 
         case malformed

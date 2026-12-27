@@ -24,6 +24,8 @@ extension ISO.`14496`.`22`.CFF {
 
         var ended = false
 
+        var work = ISO.`14496`.`22`.Outline.Work()
+
         var subpaths: [Geometry<Double, ISO.`14496`.`22`.Unit>.Path.Subpath] = []
 
         var open: Geometry<Double, ISO.`14496`.`22`.Unit>.Path.Subpath?
@@ -41,6 +43,7 @@ extension ISO.`14496`.`22`.CFF.Charstring {
     mutating func run(_ code: ISO.`14496`.`22`.Bytes, depth: Int) throws(ISO.`14496`.`22`.Outline.Error) {
         var rest = code
         while !rest.isEmpty, !ended {
+            try work.spend()
             let first = Int(try rest.next(or: ISO.`14496`.`22`.Outline.Error.malformed) as UInt8)
             switch first {
             case 28:

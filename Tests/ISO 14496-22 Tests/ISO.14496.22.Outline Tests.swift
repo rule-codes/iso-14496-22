@@ -218,6 +218,12 @@ extension `ISO.14496.22.Outline Tests` {
             let allowed = (0..<63).map { Tests.composite([Tests.component($0 + 1, 0, 0)]) } + [Self.base]
             #expect(throws: Never.self) { try Tests.outline(allowed) }
         }
+
+        @Test
+        func `Composites that multiply their components are refused, not assembled`() {
+            let doubling = (0..<40).map { Tests.composite([Tests.component($0 + 1, 0, 0), Tests.component($0 + 1, 0, 0)]) } + [Self.base]
+            #expect(throws: ISO.`14496`.`22`.Outline.Error.budget) { try Tests.outline(doubling) }
+        }
     }
 }
 
@@ -297,7 +303,8 @@ extension `ISO.14496.22.Outline Tests` {
             let base = Build.font(glyphs: [Tests.simple([Tests.triangle])])
             for offsets in [[0, 1000], [20, 10]] as [[UInt32]] {
                 #expect(throws: ISO.`14496`.`22`.Outline.Error.malformed) {
-                    try base.glyf?.glyph(0, loca: .init(offsets: offsets), hmtx: base.hmtx, ancestors: [])
+                    var work = ISO.`14496`.`22`.Outline.Work()
+                    _ = try base.glyf?.glyph(0, loca: .init(offsets: offsets), hmtx: base.hmtx, ancestors: [], work: &work)
                 }
             }
         }

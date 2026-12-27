@@ -242,6 +242,16 @@ extension `ISO.14496.22.CFF Tests` {
             #expect(throws: ISO.`14496`.`22`.Outline.Error.nesting) { try Tests.outline(charstring, global: chain(11)) }
         }
 
+        @Test
+        func `Subroutines that call one another many times are refused, not run to the end`() {
+            let levels: [[UInt8]] = (0..<9).map { level in
+                Array([[UInt8]](repeating: Tests.program(Tests.n(level + 1 - 107), [29]), count: 10).joined()) + [11]
+            }
+            let global: [[UInt8]] = levels + [[11]]
+            let charstring = Tests.program(Tests.numbers(-107), [29], Tests.endchar)
+            #expect(throws: ISO.`14496`.`22`.Outline.Error.budget) { try Tests.outline(charstring, global: global) }
+        }
+
         @Test(
             arguments: [
                 ([3, 4], [[12, 10]], 7.0), ([3, 4], [[12, 11]], -1), ([3, 4], [[12, 24]], 12), ([12, 4], [[12, 12]], 3),

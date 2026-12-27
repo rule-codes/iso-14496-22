@@ -31,6 +31,9 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/ordinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/span", branch: "main"),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
+        .package(url: "https://github.com/rule-codes/process", branch: "main"),
+        .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/geometry",
             branch: "main",
@@ -67,6 +70,9 @@ let package = Package(
                 .target(name: "ISO 14496-22 Test Support"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Geometry", package: "geometry"),
+                .product(name: "File System", package: "file-system"),
+                .product(name: "Process", package: "process"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
     ],

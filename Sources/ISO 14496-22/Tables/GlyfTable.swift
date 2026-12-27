@@ -1,4 +1,3 @@
-internal import Binary
 public import Byte
 
 extension ISO.`14496`.`22` {
@@ -24,58 +23,28 @@ extension ISO.`14496`.`22`.GlyfTable {
     }
 
     public func isComposite(start: UInt32, end: UInt32) -> Bool {
-        let startIndex = Int(start)
-        guard startIndex + 2 <= data.count, start < end else { return false }
-        let numberOfContours: Int16 = ISO.`14496`.`22`.Bytes(data).integer(at: startIndex)
-        return numberOfContours < 0
+        start < end && Self.isComposite(ISO.`14496`.`22`.Bytes(data).from(Int(start)))
     }
 
     public func componentGlyphIDs(start: UInt32, end: UInt32) -> [UInt16] {
         guard isComposite(start: start, end: end) else { return [] }
 
-        let startIndex = Int(start)
+        var rest = ISO.`14496`.`22`.Bytes(data).prefix(Int(end)).from(Int(start) + 10)
         var components: [UInt16] = []
-
-        var offset = startIndex + 10
-
-        let ARG_1_AND_2_ARE_WORDS: UInt16 = 0x0001
-
-        let WE_HAVE_A_SCALE: UInt16 = 0x0008
-
-        let MORE_COMPONENTS: UInt16 = 0x0020
-
-        let WE_HAVE_AN_X_AND_Y_SCALE: UInt16 = 0x0040
-
-        let WE_HAVE_A_TWO_BY_TWO: UInt16 = 0x0080
-
-        let bytes = ISO.`14496`.`22`.Bytes(data)
-        var hasMoreComponents = true
-
-        while hasMoreComponents && offset + 4 <= data.count {
-            let flags: UInt16 = bytes.integer(at: offset)
-            let glyphIndex: UInt16 = bytes.integer(at: offset + 2)
-
-            components.append(glyphIndex)
-            offset += 4
-
-            if flags & ARG_1_AND_2_ARE_WORDS != 0 {
-                offset += 4
-            } else {
-                offset += 2
-            }
-
-            if flags & WE_HAVE_A_SCALE != 0 {
-                offset += 2
-            } else if flags & WE_HAVE_AN_X_AND_Y_SCALE != 0 {
-                offset += 4
-            } else if flags & WE_HAVE_A_TWO_BY_TWO != 0 {
-                offset += 8
-            }
-
-            hasMoreComponents = (flags & MORE_COMPONENTS) != 0
+        while let component = Component(rest) {
+            components.append(component.glyph)
+            if component.isLast { break }
+            rest = rest.from(component.size)
         }
-
         return components
+    }
+}
+
+extension ISO.`14496`.`22`.GlyfTable {
+
+    static func isComposite(_ glyph: ISO.`14496`.`22`.Bytes) -> Bool {
+        guard glyph.count >= 2, let first = glyph.storage.first else { return false }
+        return first.underlying >= 0x80
     }
 }
 

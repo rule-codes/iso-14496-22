@@ -27,19 +27,17 @@ extension ISO.`14496`.`22`.OS2 {
 extension ISO.`14496`.`22`.OS2.Panose {
 
     public init(_ digits: [UInt8]) {
-        func digit(_ position: Int) -> UInt8 {
-            position < digits.count ? digits[position] : 0
-        }
-        self.bFamilyType = digit(0)
-        self.bSerifStyle = digit(1)
-        self.bWeight = digit(2)
-        self.bProportion = digit(3)
-        self.bContrast = digit(4)
-        self.bStrokeVariation = digit(5)
-        self.bArmStyle = digit(6)
-        self.bLetterform = digit(7)
-        self.bMidline = digit(8)
-        self.bXHeight = digit(9)
+        var digits = digits.makeIterator()
+        self.bFamilyType = digits.next() ?? 0
+        self.bSerifStyle = digits.next() ?? 0
+        self.bWeight = digits.next() ?? 0
+        self.bProportion = digits.next() ?? 0
+        self.bContrast = digits.next() ?? 0
+        self.bStrokeVariation = digits.next() ?? 0
+        self.bArmStyle = digits.next() ?? 0
+        self.bLetterform = digits.next() ?? 0
+        self.bMidline = digits.next() ?? 0
+        self.bXHeight = digits.next() ?? 0
     }
 
     public var isMonospaced: Bool {

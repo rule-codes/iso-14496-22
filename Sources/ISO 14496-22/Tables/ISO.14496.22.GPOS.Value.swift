@@ -29,19 +29,17 @@ extension ISO.`14496`.`22`.GPOS.Value {
         (format & 0xFF).nonzeroBitCount * 2
     }
 
-    init(_ bytes: ISO.`14496`.`22`.Bytes, at offset: Int, format: Int) throws(ISO.`14496`.`22`.FontFile.ParsingError) {
+    init(_ record: inout ISO.`14496`.`22`.Bytes, format: Int) throws(ISO.`14496`.`22`.FontFile.ParsingError) {
         self.init()
-        var cursor = offset
         for bit in 0..<8 where format & (1 << bit) != 0 {
-            let field = Int32(try bytes.i16(cursor, or: ISO.`14496`.`22`.FontFile.ParsingError.invalidData("GPOS value record extends beyond table")))
+            let field: Int16 = try record.next(or: ISO.`14496`.`22`.FontFile.ParsingError.invalidData("GPOS value record extends beyond table"))
             switch bit {
-            case 0: xPlacement = field
-            case 1: yPlacement = field
-            case 2: xAdvance = field
-            case 3: yAdvance = field
+            case 0: xPlacement = Int32(field)
+            case 1: yPlacement = Int32(field)
+            case 2: xAdvance = Int32(field)
+            case 3: yAdvance = Int32(field)
             default: break
             }
-            cursor += 2
         }
     }
 

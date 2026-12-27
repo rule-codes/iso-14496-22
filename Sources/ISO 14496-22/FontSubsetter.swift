@@ -57,18 +57,15 @@ extension ISO.`14496`.`22`.FontSubsetter {
             }
         }
 
-        var sortedGlyphs = Array(requiredGlyphs).sorted()
-        if let zeroIndex = sortedGlyphs.firstIndex(of: 0), zeroIndex != 0 {
-            sortedGlyphs.remove(at: zeroIndex)
-            sortedGlyphs.insert(0, at: 0)
-        }
+        let sortedGlyphs = requiredGlyphs.sorted()
+        let numGlyphs: UInt16 = try fitted(sortedGlyphs.count, "The number of glyphs")
 
         var oldToNew = [UInt16: UInt16]()
-        for (newIndex, oldIndex) in sortedGlyphs.enumerated() {
-            oldToNew[oldIndex] = UInt16(newIndex)
+        for (newIndex, oldIndex) in zip(0..<numGlyphs, sortedGlyphs) {
+            oldToNew[oldIndex] = newIndex
         }
 
-        let (newGlyfData, newLocaOffsets) = buildGlyfAndLoca(
+        let (newGlyfData, newLocaOffsets) = try buildGlyfAndLoca(
             sortedGlyphs: sortedGlyphs,
             oldToNew: oldToNew,
             loca: loca,
@@ -76,7 +73,8 @@ extension ISO.`14496`.`22`.FontSubsetter {
         )
 
         return Subset(
-            data: buildSubsetFont(
+            data: try buildSubsetFont(
+                numGlyphs: numGlyphs,
                 sortedGlyphs: sortedGlyphs,
                 oldToNew: oldToNew,
                 newGlyfData: newGlyfData,
@@ -95,193 +93,112 @@ extension ISO.`14496`.`22`.FontSubsetter {
         oldToNew: [UInt16: UInt16],
         loca: ISO.`14496`.`22`.LocaTable,
         glyf: ISO.`14496`.`22`.GlyfTable
-    ) -> (glyfData: [Byte], locaOffsets: [UInt32]) {
+    ) throws(SubsetError) -> (glyfData: [Byte], locaOffsets: [UInt32]) {
         var newGlyfData = [Byte]()
         var newLocaOffsets = [UInt32]()
 
         for oldGlyphID in sortedGlyphs {
+            newLocaOffsets.append(try fitted(newGlyfData.count, "The size of the glyf table"))
 
-            newLocaOffsets.append(UInt32(newGlyfData.count))
+            guard let range = loca.glyphRange(for: oldGlyphID),
+                let glyph = ISO.`14496`.`22`.Bytes(glyf.data).part(at: Int(range.start), count: Int(range.end) - Int(range.start))
+            else { continue }
 
-            guard let range = loca.glyphRange(for: oldGlyphID) else {
-                continue
+            if ISO.`14496`.`22`.GlyfTable.isComposite(glyph) {
+                appendCompositeGlyph(glyph, oldToNew: oldToNew, to: &newGlyfData)
+            } else {
+                newGlyfData.append(contentsOf: glyph.storage)
             }
-
-            guard var glyphData = glyf.glyphData(start: range.start, end: range.end) else {
-                continue
-            }
-
-            if glyf.isComposite(start: range.start, end: range.end) {
-                remapCompositeGlyph(&glyphData, oldToNew: oldToNew)
-            }
-
-            newGlyfData.append(contentsOf: glyphData)
 
             if newGlyfData.count % 2 != 0 {
                 newGlyfData.append(Byte(bitPattern: 0))
             }
         }
 
-        newLocaOffsets.append(UInt32(newGlyfData.count))
+        newLocaOffsets.append(try fitted(newGlyfData.count, "The size of the glyf table"))
 
         return (newGlyfData, newLocaOffsets)
     }
 
-    private func remapCompositeGlyph(_ data: inout [Byte], oldToNew: [UInt16: UInt16]) {
-
-        var offset = 10
-
-        let ARG_1_AND_2_ARE_WORDS: UInt16 = 0x0001
-
-        let WE_HAVE_A_SCALE: UInt16 = 0x0008
-
-        let MORE_COMPONENTS: UInt16 = 0x0020
-
-        let WE_HAVE_AN_X_AND_Y_SCALE: UInt16 = 0x0040
-
-        let WE_HAVE_A_TWO_BY_TWO: UInt16 = 0x0080
-
-        var hasMoreComponents = true
-
-        while hasMoreComponents && offset + 4 <= data.count {
-            let component = ISO.`14496`.`22`.Bytes(data)
-            let flags: UInt16 = component.integer(at: offset)
-            let oldGlyphID: UInt16 = component.integer(at: offset + 2)
-
-            if let newGlyphID = oldToNew[oldGlyphID] {
-                data.replaceSubrange(
-                    offset + 2..<offset + 4,
-                    with: newGlyphID.bytes(endianness: .big)
-                )
-            }
-
-            offset += 4
-
-            if flags & ARG_1_AND_2_ARE_WORDS != 0 {
-                offset += 4
-            } else {
-                offset += 2
-            }
-
-            if flags & WE_HAVE_A_SCALE != 0 {
-                offset += 2
-            } else if flags & WE_HAVE_AN_X_AND_Y_SCALE != 0 {
-                offset += 4
-            } else if flags & WE_HAVE_A_TWO_BY_TWO != 0 {
-                offset += 8
-            }
-
-            hasMoreComponents = (flags & MORE_COMPONENTS) != 0
+    private func appendCompositeGlyph(_ glyph: ISO.`14496`.`22`.Bytes, oldToNew: [UInt16: UInt16], to data: inout [Byte]) {
+        data.append(contentsOf: glyph.storage.prefix(10))
+        var rest = glyph.from(10)
+        while let component = ISO.`14496`.`22`.GlyfTable.Component(rest), let glyphID = oldToNew[component.glyph] {
+            appendUInt16(&data, component.flags)
+            appendUInt16(&data, glyphID)
+            data.append(contentsOf: rest.storage.prefix(component.size).dropFirst(4))
+            rest = rest.from(component.size)
+            if component.isLast { break }
         }
+        data.append(contentsOf: rest.storage)
     }
 
     private func buildSubsetFont(
+        numGlyphs: UInt16,
         sortedGlyphs: [UInt16],
         oldToNew: [UInt16: UInt16],
         newGlyfData: [Byte],
         newLocaOffsets: [UInt32],
         characters: Set<Character>
-    ) -> [Byte] {
-        let numGlyphs = UInt16(sortedGlyphs.count)
-
+    ) throws(SubsetError) -> [Byte] {
         let useShortLoca = newGlyfData.count <= 0x1FFFF
 
-        let headData = buildHeadTable(useShortLoca: useShortLoca)
-        let hheaData = buildHheaTable(numGlyphs: numGlyphs, sortedGlyphs: sortedGlyphs)
-        let maxpData = buildMaxpTable(numGlyphs: numGlyphs)
-        let hmtxData = buildHmtxTable(sortedGlyphs: sortedGlyphs, numGlyphs: numGlyphs)
-        let cmapData = buildCmapTable(characters: characters, oldToNew: oldToNew)
-        let locaData = buildLocaTable(offsets: newLocaOffsets, useShort: useShortLoca)
-        let postData = buildPostTable()
-        let nameData = buildNameTable()
-
-        let tables: [(tag: String, data: [Byte])] = [
-            ("head", headData),
-            ("hhea", hheaData),
-            ("maxp", maxpData),
-            ("hmtx", hmtxData),
-            ("cmap", cmapData),
-            ("loca", locaData),
-            ("glyf", newGlyfData),
-            ("post", postData),
-            ("name", nameData),
-        ]
-
-        return buildFontFile(tables: tables)
+        return try buildFontFile(
+            head: { adjustment in buildHeadTable(useShortLoca: useShortLoca, checksumAdjustment: adjustment) },
+            tables: [
+                ("hhea", buildHheaTable(numGlyphs: numGlyphs)),
+                ("maxp", buildMaxpTable(numGlyphs: numGlyphs)),
+                ("hmtx", buildHmtxTable(sortedGlyphs: sortedGlyphs)),
+                ("cmap", try buildCmapTable(characters: characters, oldToNew: oldToNew)),
+                ("loca", try buildLocaTable(offsets: newLocaOffsets, useShort: useShortLoca)),
+                ("glyf", newGlyfData),
+                ("post", try buildPostTable()),
+                ("name", try buildNameTable()),
+            ]
+        )
     }
 
-    private func buildFontFile(tables: [(tag: String, data: [Byte])]) -> [Byte] {
-        let numTables = UInt16(tables.count)
+    private func buildFontFile(
+        head: (UInt32) -> [Byte],
+        tables: [(tag: ISO.`14496`.`22`.Tag, data: [Byte])]
+    ) throws(SubsetError) -> [Byte] {
+        let numTables: UInt16 = try fitted(tables.count + 1, "The number of tables")
 
-        var power = 1
-        var log2 = 0
-        while power * 2 <= numTables {
-            power *= 2
-            log2 += 1
-        }
-        let searchRange = UInt16(power * 16)
-        let entrySelector = UInt16(log2)
-        let rangeShift = numTables * 16 - searchRange
+        var directory = [Byte]()
+        appendUInt32(&directory, 0x0001_0000)
+        appendUInt16(&directory, numTables)
+        appendSearchFields(&directory, count: numTables, size: 16)
 
-        var output = [Byte]()
-        output.reserveCapacity(12 + Int(numTables) * 16 + tables.reduce(0) { $0 + (($1.data.count + 3) & ~3) })
+        let unadjusted = head(0)
+        var body = [Byte]()
+        var checksum: UInt32 = 0
+        for (tag, data) in [("head", unadjusted)] + tables {
+            let sum = calculateChecksum(data)
+            checksum &+= sum
+            appendUInt32(&directory, tag.value)
+            appendUInt32(&directory, sum)
+            appendUInt32(&directory, try fitted(12 + Int(numTables) * 16 + body.count, "The size of the font"))
+            appendUInt32(&directory, try fitted(data.count, "The size of a table"))
 
-        appendUInt32(&output, 0x0001_0000)
-        appendUInt16(&output, numTables)
-        appendUInt16(&output, searchRange)
-        appendUInt16(&output, entrySelector)
-        appendUInt16(&output, rangeShift)
-
-        let directorySize = 12 + Int(numTables) * 16
-        var currentOffset = UInt32(directorySize)
-        var tableLocations: [(offset: UInt32, length: UInt32, checksum: UInt32)] = []
-        tableLocations.reserveCapacity(tables.count)
-
-        for (_, data) in tables {
-            let length = UInt32(data.count)
-            let checksum = calculateChecksum(data)
-            tableLocations.append((currentOffset, length, checksum))
-
-            let paddedLength = (data.count + 3) & ~3
-            currentOffset += UInt32(paddedLength)
-        }
-
-        for (index, (tag, _)) in tables.enumerated() {
-
-            let tagBytes = [Byte](utf8: tag)
-            output.append(contentsOf: tagBytes)
-            for _ in tagBytes.count..<4 {
-                output.append(Byte(bitPattern: 0x20))
-            }
-
-            appendUInt32(&output, tableLocations[index].checksum)
-
-            appendUInt32(&output, tableLocations[index].offset)
-
-            appendUInt32(&output, tableLocations[index].length)
-        }
-
-        for (_, data) in tables {
-            output.append(contentsOf: data)
-
-            while output.count % 4 != 0 {
-                output.append(Byte(bitPattern: 0))
+            body.append(contentsOf: data)
+            while body.count % 4 != 0 {
+                body.append(Byte(bitPattern: 0))
             }
         }
+        checksum &+= calculateChecksum(directory)
 
-        if let headIndex = tables.firstIndex(where: { $0.tag == "head" }) {
-            let adjustmentOffset = Int(tableLocations[headIndex].offset) + 8
-            let adjustment = UInt32(0xB1B0_AFBA) &- calculateChecksum(output)
-            output.replaceSubrange(
-                adjustmentOffset..<adjustmentOffset + 4,
-                with: adjustment.bytes(endianness: .big)
-            )
-        }
-
-        return output
+        return directory + head(0xB1B0_AFBA &- checksum) + body.dropFirst(unadjusted.count)
     }
 
-    private func buildHeadTable(useShortLoca: Bool) -> [Byte] {
+    private func appendSearchFields(_ data: inout [Byte], count: UInt16, size: UInt16) {
+        let selector = max(15 - count.leadingZeroBitCount, 0)
+        let range = Int(size) << selector
+        appendUInt16(&data, UInt16(truncatingIfNeeded: range))
+        appendUInt16(&data, UInt16(truncatingIfNeeded: selector))
+        appendUInt16(&data, UInt16(truncatingIfNeeded: Int(count) * Int(size) &- range))
+    }
+
+    private func buildHeadTable(useShortLoca: Bool, checksumAdjustment: UInt32) -> [Byte] {
         var data = [Byte]()
 
         let head = fontFile.head
@@ -292,7 +209,7 @@ extension ISO.`14496`.`22`.FontSubsetter {
             &data,
             Int32(head.fontRevision.integer) << 16 | Int32(head.fontRevision.fraction)
         )
-        appendUInt32(&data, 0)
+        appendUInt32(&data, checksumAdjustment)
         appendUInt32(&data, head.magicNumber)
         data.append(contentsOf: head.flags.bytes)
         appendUInt16(&data, head.unitsPerEm)
@@ -311,7 +228,7 @@ extension ISO.`14496`.`22`.FontSubsetter {
         return data
     }
 
-    private func buildHheaTable(numGlyphs: UInt16, sortedGlyphs: [UInt16]) -> [Byte] {
+    private func buildHheaTable(numGlyphs: UInt16) -> [Byte] {
         var data = [Byte]()
 
         let hhea = fontFile.hhea
@@ -364,7 +281,7 @@ extension ISO.`14496`.`22`.FontSubsetter {
         return data
     }
 
-    private func buildHmtxTable(sortedGlyphs: [UInt16], numGlyphs: UInt16) -> [Byte] {
+    private func buildHmtxTable(sortedGlyphs: [UInt16]) -> [Byte] {
         var data = [Byte]()
 
         for oldGlyphID in sortedGlyphs {
@@ -377,7 +294,7 @@ extension ISO.`14496`.`22`.FontSubsetter {
         return data
     }
 
-    private func buildCmapTable(characters: Set<Character>, oldToNew: [UInt16: UInt16]) -> [Byte] {
+    private func buildCmapTable(characters: Set<Character>, oldToNew: [UInt16: UInt16]) throws(SubsetError) -> [Byte] {
 
         var glyphByCodePoint: [UInt32: UInt16] = [:]
 
@@ -391,126 +308,92 @@ extension ISO.`14496`.`22`.FontSubsetter {
 
         let charToGlyph = glyphByCodePoint.map { ($0.key, $0.value) }.sorted { $0.0 < $1.0 }
 
-        let format4 = buildCmapFormat4(charToGlyph: charToGlyph)
-        let needsFormat12 = charToGlyph.contains { $0.0 > 0xFFFF }
+        var subtables: [(encodingID: UInt16, data: [Byte])] = []
+        if let format4 = buildCmapFormat4(charToGlyph: charToGlyph) {
+            subtables.append((1, format4))
+        }
+        if subtables.isEmpty || charToGlyph.contains(where: { $0.0 > 0xFFFF }) {
+            subtables.append((10, try buildCmapFormat12(charToGlyph: charToGlyph)))
+        }
 
         var data = [Byte]()
 
         appendUInt16(&data, 0)
-        appendUInt16(&data, needsFormat12 ? 2 : 1)
+        appendUInt16(&data, try fitted(subtables.count, "The number of cmap subtables"))
 
-        let format4Offset: UInt32 = needsFormat12 ? 20 : 12
-        appendUInt16(&data, 3)
-        appendUInt16(&data, 1)
-        appendUInt32(&data, format4Offset)
-
-        if needsFormat12 {
+        var body = [Byte]()
+        for (encodingID, subtable) in subtables {
             appendUInt16(&data, 3)
-            appendUInt16(&data, 10)
-            appendUInt32(&data, format4Offset + UInt32(format4.count))
+            appendUInt16(&data, encodingID)
+            appendUInt32(&data, try fitted(4 + subtables.count * 8 + body.count, "The size of the cmap table"))
+            body.append(contentsOf: subtable)
         }
 
-        data.append(contentsOf: format4)
-
-        if needsFormat12 {
-            data.append(contentsOf: buildCmapFormat12(charToGlyph: charToGlyph))
-        }
-
-        return data
+        return data + body
     }
 
-    private func buildCmapFormat12(charToGlyph: [(UInt32, UInt16)]) -> [Byte] {
-        var groups: [(startCode: UInt32, endCode: UInt32, startGlyph: UInt32)] = []
+    private func buildCmapFormat12(charToGlyph: [(UInt32, UInt16)]) throws(SubsetError) -> [Byte] {
+        var groups: [(startCode: UInt32, endCode: UInt32, startGlyph: UInt16)] = []
+        var open: (startCode: UInt32, endCode: UInt32, startGlyph: UInt16)?
 
         for (code, glyph) in charToGlyph {
-            if let last = groups.last,
-                code == last.endCode + 1,
-                UInt32(glyph) == last.startGlyph + (code - last.startCode)
-            {
-                groups[groups.endIndex - 1].endCode = code
-            } else {
-                groups.append((code, code, UInt32(glyph)))
+            if let last = open {
+                if Int(code) == Int(last.endCode) + 1, Int(glyph) == Int(last.startGlyph) + Int(code) - Int(last.startCode) {
+                    open = (last.startCode, code, last.startGlyph)
+                    continue
+                }
+                groups.append(last)
             }
+            open = (code, code, glyph)
         }
+        if let open { groups.append(open) }
 
         var data = [Byte]()
 
         appendUInt16(&data, 12)
         appendUInt16(&data, 0)
-        appendUInt32(&data, UInt32(16 + groups.count * 12))
+        appendUInt32(&data, try fitted(16 + groups.count * 12, "The size of the cmap table"))
         appendUInt32(&data, 0)
-        appendUInt32(&data, UInt32(groups.count))
+        appendUInt32(&data, try fitted(groups.count, "The number of cmap groups"))
 
         for group in groups {
             appendUInt32(&data, group.startCode)
             appendUInt32(&data, group.endCode)
-            appendUInt32(&data, group.startGlyph)
+            appendUInt32(&data, UInt32(group.startGlyph))
         }
 
         return data
     }
 
-    private func buildCmapFormat4(charToGlyph: [(UInt32, UInt16)]) -> [Byte] {
+    private func buildCmapFormat4(charToGlyph: [(UInt32, UInt16)]) -> [Byte]? {
+        var segments: [(startCode: UInt16, endCode: UInt16, idDelta: UInt16)] = []
+        var open: (startCode: UInt16, endCode: UInt16, idDelta: UInt16)?
 
-        let bmpMappings = charToGlyph.filter { $0.0 <= 0xFFFF }
-
-        func computeDelta(glyph: UInt16, code: UInt16) -> Int16 {
-            Int16(bitPattern: glyph &- code)
-        }
-
-        var segments: [(startCode: UInt16, endCode: UInt16, idDelta: Int16)] = []
-
-        if !bmpMappings.isEmpty {
-            var segStart = UInt16(bmpMappings[0].0)
-            var segEnd = segStart
-            var segDelta = computeDelta(glyph: bmpMappings[0].1, code: segStart)
-
-            for i in (1..<bmpMappings.count) {
-                let code = UInt16(bmpMappings[i].0)
-                let glyph = bmpMappings[i].1
-                let newDelta = computeDelta(glyph: glyph, code: code)
-
-                if code == segEnd + 1 && newDelta == segDelta {
-                    segEnd = code
-                } else {
-                    segments.append((segStart, segEnd, segDelta))
-                    segStart = code
-                    segEnd = code
-                    segDelta = newDelta
+        for (codePoint, glyph) in charToGlyph {
+            guard let code = UInt16(exactly: codePoint) else { break }
+            let delta = glyph &- code
+            if let last = open {
+                if Int(code) == Int(last.endCode) + 1, delta == last.idDelta {
+                    open = (last.startCode, code, delta)
+                    continue
                 }
+                segments.append(last)
             }
-            segments.append((segStart, segEnd, segDelta))
+            open = (code, code, delta)
         }
+        if let open { segments.append(open) }
 
         segments.append((0xFFFF, 0xFFFF, 1))
 
-        let segCount = UInt16(segments.count)
-        let segCountX2 = segCount * 2
-
-        var power = 1
-        var log2Power = 0
-        while power * 2 <= Int(segCount) {
-            power *= 2
-            log2Power += 1
-        }
-        let searchRange = UInt16(power * 2)
-        let entrySelector = UInt16(log2Power)
-        let rangeShift = segCountX2 - searchRange
-
-        let headerSize = 14
-        let arraySize = Int(segCount) * 2 * 4
-        let reservedPad = 2
-        let length = UInt16(headerSize + arraySize + reservedPad)
+        guard let segCount = UInt16(exactly: segments.count), let length = UInt16(exactly: 16 + segments.count * 8) else { return nil }
 
         var data = [Byte]()
 
         appendUInt16(&data, 4)
         appendUInt16(&data, length)
         appendUInt16(&data, 0)
-        appendUInt16(&data, segCountX2)
-        appendUInt16(&data, searchRange)
-        appendUInt16(&data, entrySelector)
-        appendUInt16(&data, rangeShift)
+        appendUInt16(&data, segCount &* 2)
+        appendSearchFields(&data, count: segCount, size: 2)
 
         for seg in segments {
             appendUInt16(&data, seg.endCode)
@@ -523,7 +406,7 @@ extension ISO.`14496`.`22`.FontSubsetter {
         }
 
         for seg in segments {
-            appendInt16(&data, seg.idDelta)
+            appendUInt16(&data, seg.idDelta)
         }
 
         for _ in segments {
@@ -533,12 +416,12 @@ extension ISO.`14496`.`22`.FontSubsetter {
         return data
     }
 
-    private func buildLocaTable(offsets: [UInt32], useShort: Bool) -> [Byte] {
+    private func buildLocaTable(offsets: [UInt32], useShort: Bool) throws(SubsetError) -> [Byte] {
         var data = [Byte]()
 
         if useShort {
             for offset in offsets {
-                appendUInt16(&data, UInt16(offset / 2))
+                appendUInt16(&data, try fitted(offset / 2, "The size of the glyf table"))
             }
         } else {
             for offset in offsets {
@@ -549,13 +432,15 @@ extension ISO.`14496`.`22`.FontSubsetter {
         return data
     }
 
-    private func buildPostTable() -> [Byte] {
+    private func buildPostTable() throws(SubsetError) -> [Byte] {
         var data = [Byte]()
 
         appendUInt32(&data, 0x0003_0000)
 
         let post = fontFile.post
-        let italicAngle = Int32(post.italicAngle * 65536)
+        guard let italicAngle = Int32(exactly: (post.italicAngle * 65536).rounded(.towardZero)) else {
+            throw .buildFailed("The italic angle \(post.italicAngle) does not fit its field")
+        }
         appendInt32(&data, italicAngle)
         appendInt16(&data, post.underlinePosition)
         appendInt16(&data, post.underlineThickness)
@@ -568,7 +453,7 @@ extension ISO.`14496`.`22`.FontSubsetter {
         return data
     }
 
-    private func buildNameTable() -> [Byte] {
+    private func buildNameTable() throws(SubsetError) -> [Byte] {
         var data = [Byte]()
 
         let psName = fontFile.postScriptName
@@ -582,12 +467,19 @@ extension ISO.`14496`.`22`.FontSubsetter {
         appendUInt16(&data, 1)
         appendUInt16(&data, 0x0409)
         appendUInt16(&data, 6)
-        appendUInt16(&data, UInt16(psNameBytes.count))
+        appendUInt16(&data, try fitted(psNameBytes.count, "The size of the PostScript name"))
         appendUInt16(&data, 0)
 
         data.append(contentsOf: psNameBytes)
 
         return data
+    }
+
+    private func fitted<T: FixedWidthInteger>(_ value: some BinaryInteger, _ name: String) throws(SubsetError) -> T {
+        guard let result = T(exactly: value) else {
+            throw .buildFailed("\(name), \(value), does not fit its field")
+        }
+        return result
     }
 
     private func calculateChecksum(_ data: [Byte]) -> UInt32 {

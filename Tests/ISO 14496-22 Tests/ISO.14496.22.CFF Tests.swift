@@ -59,6 +59,11 @@ extension `ISO.14496.22.CFF Tests` {
         return prefix + index([top]) + strings + globals + characters + select + index(fonts) + privates
     }
 
+    static func custom(_ top: (Int) -> [UInt8], _ body: [UInt8]) -> [UInt8] {
+        let offset = prefix.count + 7 + top(0).count + 4
+        return prefix + index([top(offset)]) + [0, 0, 0, 0] + body
+    }
+
     static func outline(_ charstring: [UInt8], global: [[UInt8]] = [], local: [[UInt8]] = []) throws(ISO.`14496`.`22`.Outline.Error) -> [[String]] {
         Build.describe(try Build.font(cff: table([charstring], global: global, local: local)).outline(for: 0))
     }
@@ -330,9 +335,213 @@ extension `ISO.14496.22.CFF Tests` {
         @Test(arguments: [[30, 0xE2, 0xA2, 0x5F], [30, 0x25, 0xFF]] as [[UInt8]])
         func `A real number ends at its end nibble, so the next operand is read whole`(real: [UInt8]) throws {
             let data = Build.bytes(real + [144, 17])
-            let dictionary = try ISO.`14496`.`22`.CFF.Dictionary(ISO.`14496`.`22`.Bytes(data), in: 0..<data.count)
+            let dictionary = try ISO.`14496`.`22`.CFF.Dictionary(ISO.`14496`.`22`.Bytes(data))
 
             #expect(dictionary.offset(17) == 5)
+        }
+    }
+}
+
+extension `ISO.14496.22.CFF Tests` {
+    @Suite
+    struct `Limits and invalid data` {
+        typealias Tests = `ISO.14496.22.CFF Tests`
+
+        typealias Outline = ISO.`14496`.`22`.Outline
+
+        static let line = Tests.program(Tests.origin, Tests.numbers(10, 10), Tests.rlineto, Tests.endchar)
+
+        static let drawn = [["M 0 0", "L 10 10", "L 0 0", "Z"]]
+
+        static let largest = Tests.program(
+            Tests.numbers(4096),
+            [12, 27, 12, 24, 12, 27, 12, 24],
+            Tests.numbers(32),
+            [12, 24],
+            Tests.numbers(1),
+            [12, 11],
+            Tests.numbers(1024),
+            [12, 24]
+        )
+
+        static func crowded(_ charstring: [UInt8], count: Int) -> [UInt8] {
+            let offsets = [1] + [Int](repeating: Self.line.count + 1, count: count)
+            let globals = Build.be16(count) + [4] + offsets.flatMap(Build.be32) + Self.line
+            let start = Tests.prefix.count + 7 + 6 + 2 + globals.count
+            return Tests.prefix + Tests.index([Tests.operand(start) + [17]]) + [0, 0] + globals + Tests.index([charstring])
+        }
+
+        @Test
+        func `A subroutine number that overflows with its bias is refused, never a trap`() {
+            #expect(throws: Outline.Error.stack) { try Build.font(cff: Self.crowded(Self.largest + [29], count: 1240)).outline(for: 0) }
+            #expect(throws: Outline.Error.stack) { try Tests.outline(Tests.program([255, 0, 0, 0x80, 0], [29], Tests.endchar), global: [[11]]) }
+        }
+
+        @Test
+        func `A roll turns by any distance that is a whole number`() throws {
+            func rolled(_ turn: [UInt8]) throws(Outline.Error) -> String? {
+                let line = Tests.program(Tests.numbers(10, 10), Tests.rlineto, Tests.endchar)
+                return try Tests.outline(Tests.program(Tests.numbers(1, 2, 3), Tests.numbers(3), turn, [12, 30, 12, 18], Tests.moveto, line)).first?.first
+            }
+            #expect(try rolled(Tests.numbers(0)) == "M 1 2")
+            #expect(try rolled(Tests.numbers(1)) == "M 3 1")
+            #expect(try rolled(Tests.numbers(2)) == "M 2 3")
+            #expect(try rolled(Tests.numbers(-1)) == "M 2 3")
+            #expect(try rolled(Tests.numbers(-4)) == "M 2 3")
+            #expect(try rolled(Tests.numbers(-3)) == "M 1 2")
+            #expect(try rolled(Self.largest) == "M 3 1")
+            #expect(throws: Outline.Error.stack) { try rolled([255, 0, 0, 0x80, 0]) }
+        }
+
+        @Test
+        func `A roll of none does nothing, and one of more than the stack holds is refused`() throws {
+            func rolled(_ size: Int) throws(Outline.Error) -> String? {
+                try Tests.outline(Tests.program(Tests.numbers(1, 2, size, 1), [12, 30], Tests.moveto, Tests.numbers(1, 1), Tests.rlineto, Tests.endchar)).first?.first
+            }
+            #expect(try rolled(0) == "M 1 2")
+            #expect(try rolled(2) == "M 2 1")
+            #expect(throws: Outline.Error.stack) { try rolled(3) }
+            #expect(throws: Outline.Error.stack) { try rolled(-1) }
+        }
+
+        @Test
+        func `There are 32 transient places`() throws {
+            func stored(_ place: Int) throws(Outline.Error) -> String? {
+                try Tests.outline(
+                    Tests.program(Tests.numbers(42, place), [12, 20], Tests.numbers(place), [12, 21], Tests.numbers(0), Tests.moveto, Tests.numbers(1, 1), Tests.rlineto, Tests.endchar)
+                ).first?.first
+            }
+            #expect(try stored(0) == "M 42 0")
+            #expect(try stored(31) == "M 42 0")
+            for place in [-1, 32] {
+                #expect(throws: Outline.Error.stack) { try stored(place) }
+                #expect(throws: Outline.Error.stack) { try Tests.outline(Tests.program(Tests.numbers(place), [12, 21], Tests.endchar)) }
+            }
+        }
+
+        @Test
+        func `An index reaches the bottom of the stack and no further, and is a whole number`() throws {
+            for index in [[255, 0, 0, 0x80, 0], Tests.numbers(2)] as [[UInt8]] {
+                #expect(throws: Outline.Error.stack) { try Tests.outline(Tests.program(Tests.numbers(7, 8), index, [12, 29], Tests.endchar)) }
+            }
+            func summed(_ index: Int) throws(Outline.Error) -> String? {
+                try Tests.outline(Tests.program(Tests.numbers(7, 8, index), [12, 29, 12, 10], Tests.moveto, Tests.numbers(10, 10), Tests.rlineto, Tests.endchar)).first?.first
+            }
+            #expect(try summed(0) == "M 7 16")
+            #expect(try summed(1) == "M 7 15")
+        }
+
+        @Test
+        func `The 49th number overflows the stack even when it is dropped`() {
+            let full = (0..<48).flatMap { _ in Tests.n(1) }
+            #expect(throws: Outline.Error.stack) { try Tests.outline(Tests.program(Tests.origin, full, Tests.n(1), [12, 18], Tests.rlineto, Tests.endchar)) }
+        }
+
+        @Test
+        func `A charstring has at most 96 stem hints`() throws {
+            let stems: [UInt8] = (0..<48).flatMap { _ in Tests.n(1) } + [18]
+            let hints = stems + stems + stems + stems
+            #expect(try Tests.outline(Tests.program(hints, [19], [UInt8](repeating: 14, count: 12), Self.line)) == Self.drawn)
+            #expect(throws: Outline.Error.malformed) { try Tests.outline(Tests.program(hints, Tests.numbers(1, 1), [18], Self.line)) }
+            #expect(throws: Outline.Error.malformed) { try Tests.outline(Tests.program(hints, stems, stems, stems, stems, stems, stems, stems, Self.line)) }
+        }
+
+        @Test
+        func `Numbers before a mask are stem hints, and a subroutine may end with its mask`() throws {
+            let eight: [UInt8] = (0..<16).flatMap { _ in Tests.n(1) } + [18]
+            #expect(try Tests.outline(Tests.program(eight, Tests.numbers(1, 1), [19, 14, 14], Self.line)) == Self.drawn)
+            #expect(try Tests.outline(Tests.program(eight, Tests.numbers(-107), [29], Self.line), global: [[19, 14]]) == Self.drawn)
+        }
+
+        @Test
+        func `Drawing before any move starts at the origin, and dotsection draws nothing`() throws {
+            #expect(try Tests.outline(Tests.program(Tests.numbers(10, 10), Tests.rlineto, Tests.endchar)) == Self.drawn)
+            #expect(try Tests.outline(Tests.program(Tests.numbers(1, 2), [12, 0], Self.line)) == Self.drawn)
+        }
+
+        @Test
+        func `A flex operator takes all its numbers and leaves none`() throws {
+            let flex = Tests.program(Tests.origin, Tests.numbers(10, 10, 10, 10, 10, 10, 10), [12, 34])
+            #expect(try Tests.outline(Tests.program(flex, Tests.numbers(5), [6], Tests.endchar))[0].suffix(3) == ["L 65 0", "L 0 0", "Z"])
+            #expect(throws: Outline.Error.stack) { try Tests.outline(Tests.program(Tests.origin, Tests.numbers(1, 2, 3, 4, 5, 6, 7, 8), [12, 34], Tests.endchar)) }
+            #expect(throws: Outline.Error.stack) { try Tests.outline(Tests.program(Tests.origin, Tests.numbers(1, 2, 3, 4, 5, 6), [12, 34], Tests.endchar)) }
+        }
+
+        @Test(
+            arguments: [
+                ([1, 2, 3], 21), ([1, 2], 22), ([1, 2], 4), ([1, 2], 14), ([], 5), ([], 6), ([], 8), ([1], 26), ([1, 2, 3, 4, 5, 6], 27), ([1, 2, 3], 30),
+                ([1, 2, 3, 4, 5, 6], 31), ([1, 2, 3, 4, 5, 6], 24), ([1, 2, 3, 4, 5, 6, 7], 24), ([1, 2, 3, 4, 5, 6], 25), ([1, 2, 3, 4, 5, 6, 7], 25),
+                ([1, 2, 3, 4, 5, 6, 7, 8, 9], 25),
+            ] as [([Int], UInt8)]
+        )
+        func `An operator with too many or too few numbers is refused, never a trap`(operands: [Int], code: UInt8) {
+            #expect(throws: Outline.Error.stack) { try Tests.outline(Tests.program(Tests.origin, operands.flatMap(Tests.n), [code], Tests.endchar)) }
+        }
+
+        @Test
+        func `The bias grows with the number of subroutines`() throws {
+            for (count, bias) in [(1239, 107), (1240, 1131), (33899, 1131), (33900, 32768)] {
+                let table = Self.crowded(Tests.program([28], Build.be16(-bias), [29]), count: count)
+                #expect(Build.describe(try Build.font(cff: table).outline(for: 0)) == Self.drawn)
+            }
+        }
+
+        @Test
+        func `A subroutine number one past the last is malformed, whatever bytes follow the index`() {
+            #expect(throws: Outline.Error.malformed) { try Tests.outline(Tests.program(Tests.numbers(-106), [29], Tests.endchar), global: [[0, 3]]) }
+            #expect(throws: Outline.Error.malformed) { try Tests.outline(Tests.program(Tests.numbers(-108), [10], Tests.endchar), local: [[11]]) }
+        }
+
+        @Test
+        func `A table whose parts are missing or out of place is malformed, never a trap`() throws {
+            let glyphs = Tests.index([Tests.endchar])
+            func outline(_ top: (Int) -> [UInt8], _ body: [UInt8]) throws(Outline.Error) -> [[String]] {
+                Build.describe(try Build.font(cff: Tests.custom(top, body)).outline(for: 0))
+            }
+            #expect(try outline({ Tests.operand($0) + [17] }, glyphs).isEmpty)
+            #expect(try outline({ Tests.operand($0) + [17] + Tests.numbers(2) + [12, 6] }, glyphs).isEmpty)
+            #expect(throws: Outline.Error.malformed) { try outline({ Tests.operand($0) + [17] + Tests.numbers(1) + [12, 6] }, glyphs) }
+            #expect(throws: Outline.Error.malformed) { try outline({ _ in [] }, glyphs) }
+            #expect(throws: Outline.Error.malformed) { try outline({ _ in Tests.operand(-1) + [17] }, glyphs) }
+            #expect(throws: Outline.Error.malformed) { try outline({ Tests.operand($0) + [17] + Tests.operand($0) + [12, 36] }, glyphs) }
+            #expect(throws: Outline.Error.malformed) { try outline({ Tests.operand($0) + [17] + Tests.numbers(1) + [18] }, glyphs) }
+            #expect(throws: Outline.Error.malformed) { try outline({ Tests.operand($0) + [17] + Tests.numbers(-1, 1) + [18] }, glyphs) }
+            #expect(throws: Outline.Error.malformed) { try outline({ Tests.operand($0) + [17] }, [0, 1, 5, 0, 0, 0, 0, 1, 0, 0, 0, 0, 2, 14]) }
+            #expect(throws: Outline.Error.malformed) { try outline({ Tests.operand($0) + [17] }, [0, 1, 1, 0, 2, 14]) }
+            #expect(throws: Outline.Error.malformed) { try outline({ Tests.operand($0) + [17] }, [0, 1, 1, 2, 1, 14]) }
+            #expect(throws: Outline.Error.malformed) { try Build.font(cff: [0, 0, 4, 2]).outline(for: 0) }
+            #expect(throws: Outline.Error.malformed) { try Build.font(cff: Tests.keyed([Tests.endchar], select: [7, 0], locals: [[[11]]])).outline(for: 0) }
+            let gap: [UInt8] = [3] + Build.be16(1) + Build.be16(1) + [0] + Build.be16(2)
+            #expect(throws: Outline.Error.malformed) { try Build.font(cff: Tests.keyed([Tests.endchar], select: gap, locals: [[[11]]])).outline(for: 0) }
+        }
+    }
+}
+
+extension `ISO.14496.22.CFF Tests` {
+    @Suite
+    struct `Dictionary numbers` {
+        static func dictionary(_ data: [UInt8]) throws(ISO.`14496`.`22`.Outline.Error) -> ISO.`14496`.`22`.CFF.Dictionary {
+            try ISO.`14496`.`22`.CFF.Dictionary(ISO.`14496`.`22`.Bytes(Build.bytes(data)))
+        }
+
+        @Test(
+            arguments: [
+                ([139], 0), ([32], -107), ([246], 107), ([247, 0], 108), ([250, 255], 1131), ([251, 0], -108), ([254, 255], -1131), ([28, 0xD8, 0xF0], -10000),
+                ([29, 0xFF, 0xFE, 0x79, 0x60], -100_000), ([140, 30, 0x1F], 0),
+            ] as [([UInt8], Int)]
+        )
+        func `Every operand encoding is read`(operand: [UInt8], expected: Int) throws {
+            #expect(try Self.dictionary(operand + [17]).offset(17) == expected)
+        }
+
+        @Test
+        func `A dictionary holds 48 operands for an operator, and reserved bytes are malformed`() throws {
+            let full = [UInt8](repeating: 140, count: 48)
+            #expect(try Self.dictionary(full + [17]).entries[17]?.count == 48)
+            #expect(throws: ISO.`14496`.`22`.Outline.Error.malformed) { try Self.dictionary(full + [140, 17]) }
+            for reserved in [22, 27, 31, 255] as [UInt8] {
+                #expect(throws: ISO.`14496`.`22`.Outline.Error.malformed) { try Self.dictionary([reserved]) }
+            }
         }
     }
 }

@@ -1,4 +1,3 @@
-internal import Binary
 public import Byte
 
 extension ISO.`14496`.`22`.FontFile {
@@ -6,34 +5,25 @@ extension ISO.`14496`.`22`.FontFile {
     public init(data: [Byte]) throws(ParsingError) {
         self.data = data
 
-        guard data.count >= 12 else {
+        let bytes = ISO.`14496`.`22`.Bytes(data)
+        guard bytes.count >= 12 else {
             throw ParsingError.invalidData("File too small for offset table")
         }
 
-        let sfntVersion = readUInt32(data, at: 0)
+        let small = ParsingError.invalidData("Table directory extends beyond file")
+        let sfntVersion: UInt32 = try bytes.integer(at: 0, or: small)
 
         let knownVersions: Set<UInt32> = [0x0001_0000, 0x4F54_544F, 0x7472_7565, 0x7479_7031]
         guard knownVersions.contains(sfntVersion) else {
             throw ParsingError.invalidData("Invalid sfnt version: \(sfntVersion)")
         }
 
-        let numTables = readUInt16(data, at: 4)
-
         var tableOffsets: [String: (offset: UInt32, length: UInt32)] = [:]
-        var offset = 12
-
-        for _ in 0..<numTables {
-            guard offset + 16 <= data.count else {
-                throw ParsingError.invalidData("Table directory extends beyond file")
-            }
-
-            let tagBytes = Array(data[offset..<offset + 4])
-            let tag = String(decoding: tagBytes, as: UTF8.self)
-            let tableOffset = readUInt32(data, at: offset + 8)
-            let tableLength = readUInt32(data, at: offset + 12)
-
-            tableOffsets[tag] = (tableOffset, tableLength)
-            offset += 16
+        let numTables = try bytes.u16(4, or: small)
+        for index in 0..<numTables {
+            guard let entry = bytes.part(at: 12 + index * 16, count: 16) else { throw small }
+            let tag = String(decoding: entry.storage.prefix(4), as: UTF8.self)
+            tableOffsets[tag] = (try entry.integer(at: 8, or: small), try entry.integer(at: 12, or: small))
         }
 
         self.head = try Self.parseHead(data: data, tableOffsets: tableOffsets)
@@ -78,30 +68,28 @@ extension ISO.`14496`.`22`.FontFile {
         guard let table = tableOffsets["head"] else {
             throw ParsingError.missingTable("head")
         }
-        let o = Int(table.offset)
-        guard o + 54 <= data.count else {
-            throw ParsingError.invalidData("head table too small")
-        }
+        let bytes = ISO.`14496`.`22`.Bytes(data).from(Int(table.offset))
+        let small = ParsingError.invalidData("head table too small")
 
         return ISO.`14496`.`22`.HeadTable(
-            majorVersion: readUInt16(data, at: o),
-            minorVersion: readUInt16(data, at: o + 2),
-            fontRevision: ISO.`14496`.`22`.Fixed(rawValue: readInt32(data, at: o + 4)),
-            checksumAdjustment: readUInt32(data, at: o + 8),
-            magicNumber: readUInt32(data, at: o + 12),
-            unitsPerEm: readUInt16(data, at: o + 18),
-            created: readInt64(data, at: o + 20),
-            modified: readInt64(data, at: o + 28),
-            xMin: readInt16(data, at: o + 36),
-            yMin: readInt16(data, at: o + 38),
-            xMax: readInt16(data, at: o + 40),
-            yMax: readInt16(data, at: o + 42),
-            macStyle: ISO.`14496`.`22`.HeadTable.MacStyle(rawValue: readUInt16(data, at: o + 44)),
-            lowestRecPPEM: readUInt16(data, at: o + 46),
-            fontDirectionHint: readInt16(data, at: o + 48),
-            indexToLocFormat: readInt16(data, at: o + 50),
-            glyphDataFormat: readInt16(data, at: o + 52),
-            flags: ISO.`14496`.`22`.HeadTable.Options(rawValue: readUInt16(data, at: o + 16))
+            majorVersion: try bytes.integer(at: 0, or: small),
+            minorVersion: try bytes.integer(at: 2, or: small),
+            fontRevision: ISO.`14496`.`22`.Fixed(rawValue: try bytes.integer(at: 4, or: small)),
+            checksumAdjustment: try bytes.integer(at: 8, or: small),
+            magicNumber: try bytes.integer(at: 12, or: small),
+            unitsPerEm: try bytes.integer(at: 18, or: small),
+            created: try bytes.integer(at: 20, or: small),
+            modified: try bytes.integer(at: 28, or: small),
+            xMin: try bytes.integer(at: 36, or: small),
+            yMin: try bytes.integer(at: 38, or: small),
+            xMax: try bytes.integer(at: 40, or: small),
+            yMax: try bytes.integer(at: 42, or: small),
+            macStyle: ISO.`14496`.`22`.HeadTable.MacStyle(rawValue: try bytes.integer(at: 44, or: small)),
+            lowestRecPPEM: try bytes.integer(at: 46, or: small),
+            fontDirectionHint: try bytes.integer(at: 48, or: small),
+            indexToLocFormat: try bytes.integer(at: 50, or: small),
+            glyphDataFormat: try bytes.integer(at: 52, or: small),
+            flags: ISO.`14496`.`22`.HeadTable.Options(rawValue: try bytes.integer(at: 16, or: small))
         )
     }
 
@@ -112,30 +100,28 @@ extension ISO.`14496`.`22`.FontFile {
         guard let table = tableOffsets["hhea"] else {
             throw ParsingError.missingTable("hhea")
         }
-        let o = Int(table.offset)
-        guard o + 36 <= data.count else {
-            throw ParsingError.invalidData("hhea table too small")
-        }
+        let bytes = ISO.`14496`.`22`.Bytes(data).from(Int(table.offset))
+        let small = ParsingError.invalidData("hhea table too small")
 
         return ISO.`14496`.`22`.HheaTable(
-            majorVersion: readUInt16(data, at: o),
-            minorVersion: readUInt16(data, at: o + 2),
-            ascender: readInt16(data, at: o + 4),
-            descender: readInt16(data, at: o + 6),
-            lineGap: readInt16(data, at: o + 8),
-            advanceWidthMax: readUInt16(data, at: o + 10),
-            minLeftSideBearing: readInt16(data, at: o + 12),
-            minRightSideBearing: readInt16(data, at: o + 14),
-            xMaxExtent: readInt16(data, at: o + 16),
-            caretSlopeRise: readInt16(data, at: o + 18),
-            caretSlopeRun: readInt16(data, at: o + 20),
-            caretOffset: readInt16(data, at: o + 22),
-            reserved1: readInt16(data, at: o + 24),
-            reserved2: readInt16(data, at: o + 26),
-            reserved3: readInt16(data, at: o + 28),
-            reserved4: readInt16(data, at: o + 30),
-            metricDataFormat: readInt16(data, at: o + 32),
-            numberOfHMetrics: readUInt16(data, at: o + 34)
+            majorVersion: try bytes.integer(at: 0, or: small),
+            minorVersion: try bytes.integer(at: 2, or: small),
+            ascender: try bytes.integer(at: 4, or: small),
+            descender: try bytes.integer(at: 6, or: small),
+            lineGap: try bytes.integer(at: 8, or: small),
+            advanceWidthMax: try bytes.integer(at: 10, or: small),
+            minLeftSideBearing: try bytes.integer(at: 12, or: small),
+            minRightSideBearing: try bytes.integer(at: 14, or: small),
+            xMaxExtent: try bytes.integer(at: 16, or: small),
+            caretSlopeRise: try bytes.integer(at: 18, or: small),
+            caretSlopeRun: try bytes.integer(at: 20, or: small),
+            caretOffset: try bytes.integer(at: 22, or: small),
+            reserved1: try bytes.integer(at: 24, or: small),
+            reserved2: try bytes.integer(at: 26, or: small),
+            reserved3: try bytes.integer(at: 28, or: small),
+            reserved4: try bytes.integer(at: 30, or: small),
+            metricDataFormat: try bytes.integer(at: 32, or: small),
+            numberOfHMetrics: try bytes.integer(at: 34, or: small)
         )
     }
 
@@ -146,33 +132,31 @@ extension ISO.`14496`.`22`.FontFile {
         guard let table = tableOffsets["maxp"] else {
             throw ParsingError.missingTable("maxp")
         }
-        let o = Int(table.offset)
-        guard o + 6 <= data.count else {
-            throw ParsingError.invalidData("maxp table too small")
-        }
+        let bytes = ISO.`14496`.`22`.Bytes(data).from(Int(table.offset))
+        let small = ParsingError.invalidData("maxp table too small")
 
-        let version = readUInt32(data, at: o)
-        let numGlyphs = readUInt16(data, at: o + 4)
+        let version: UInt32 = try bytes.integer(at: 0, or: small)
+        let numGlyphs: UInt16 = try bytes.integer(at: 4, or: small)
 
-        guard version == 0x0001_0000 && o + 32 <= data.count else {
+        guard version == 0x0001_0000 && bytes.count >= 32 else {
             return ISO.`14496`.`22`.MaxpTable(numGlyphs: numGlyphs)
         }
 
         return ISO.`14496`.`22`.MaxpTable(
             numGlyphs: numGlyphs,
-            maxPoints: readUInt16(data, at: o + 6),
-            maxContours: readUInt16(data, at: o + 8),
-            maxCompositePoints: readUInt16(data, at: o + 10),
-            maxCompositeContours: readUInt16(data, at: o + 12),
-            maxZones: readUInt16(data, at: o + 14),
-            maxTwilightPoints: readUInt16(data, at: o + 16),
-            maxStorage: readUInt16(data, at: o + 18),
-            maxFunctionDefs: readUInt16(data, at: o + 20),
-            maxInstructionDefs: readUInt16(data, at: o + 22),
-            maxStackElements: readUInt16(data, at: o + 24),
-            maxSizeOfInstructions: readUInt16(data, at: o + 26),
-            maxComponentElements: readUInt16(data, at: o + 28),
-            maxComponentDepth: readUInt16(data, at: o + 30)
+            maxPoints: try bytes.integer(at: 6, or: small),
+            maxContours: try bytes.integer(at: 8, or: small),
+            maxCompositePoints: try bytes.integer(at: 10, or: small),
+            maxCompositeContours: try bytes.integer(at: 12, or: small),
+            maxZones: try bytes.integer(at: 14, or: small),
+            maxTwilightPoints: try bytes.integer(at: 16, or: small),
+            maxStorage: try bytes.integer(at: 18, or: small),
+            maxFunctionDefs: try bytes.integer(at: 20, or: small),
+            maxInstructionDefs: try bytes.integer(at: 22, or: small),
+            maxStackElements: try bytes.integer(at: 24, or: small),
+            maxSizeOfInstructions: try bytes.integer(at: 26, or: small),
+            maxComponentElements: try bytes.integer(at: 28, or: small),
+            maxComponentDepth: try bytes.integer(at: 30, or: small)
         )
     }
 
@@ -185,39 +169,22 @@ extension ISO.`14496`.`22`.FontFile {
         guard let table = tableOffsets["hmtx"] else {
             throw ParsingError.missingTable("hmtx")
         }
-        let o = Int(table.offset)
-        let nHMetrics = Int(numberOfHMetrics)
-        let nGlyphs = Int(numGlyphs)
-
-        let hMetricsSize = nHMetrics * 4
-
-        let lsbCount = nGlyphs - nHMetrics
-        let expectedSize = hMetricsSize + (lsbCount > 0 ? lsbCount * 2 : 0)
-
-        guard o + expectedSize <= data.count else {
-            throw ParsingError.invalidData("hmtx table too small")
-        }
+        var rest = ISO.`14496`.`22`.Bytes(data).from(Int(table.offset))
+        let small = ParsingError.invalidData("hmtx table too small")
+        let bearings = max(Int(numGlyphs) - Int(numberOfHMetrics), 0)
 
         var hMetrics: [ISO.`14496`.`22`.LongHorMetric] = []
-        hMetrics.reserveCapacity(nHMetrics)
-
-        for i in (0..<nHMetrics) {
-            let offset = o + i * 4
+        hMetrics.reserveCapacity(Int(numberOfHMetrics))
+        for _ in 0..<numberOfHMetrics {
             hMetrics.append(
-                ISO.`14496`.`22`.LongHorMetric(
-                    advanceWidth: readUInt16(data, at: offset),
-                    leftSideBearing: readInt16(data, at: offset + 2)
-                )
+                ISO.`14496`.`22`.LongHorMetric(advanceWidth: try rest.next(or: small), leftSideBearing: try rest.next(or: small))
             )
         }
 
         var leftSideBearings: [Int16] = []
-        if lsbCount > 0 {
-            leftSideBearings.reserveCapacity(lsbCount)
-            for i in (0..<lsbCount) {
-                let offset = o + hMetricsSize + i * 2
-                leftSideBearings.append(readInt16(data, at: offset))
-            }
+        leftSideBearings.reserveCapacity(bearings)
+        for _ in 0..<bearings {
+            leftSideBearings.append(try rest.next(or: small))
         }
 
         return ISO.`14496`.`22`.HmtxTable(
@@ -234,27 +201,23 @@ extension ISO.`14496`.`22`.FontFile {
         guard let table = tableOffsets["cmap"] else {
             throw ParsingError.missingTable("cmap")
         }
-        let o = Int(table.offset)
-        guard o + 4 <= data.count else {
-            throw ParsingError.invalidData("cmap table too small")
-        }
+        let bytes = ISO.`14496`.`22`.Bytes(data).from(Int(table.offset))
+        let small = ParsingError.invalidData("cmap table too small")
 
-        let version = readUInt16(data, at: o)
-        let numTables = readUInt16(data, at: o + 2)
+        let version: UInt16 = try bytes.integer(at: 0, or: small)
+        let numTables = try bytes.u16(2, or: small)
 
         var encodingRecords: [ISO.`14496`.`22`.EncodingRecord] = []
-        encodingRecords.reserveCapacity(Int(numTables))
+        encodingRecords.reserveCapacity(numTables)
 
         var bestSubtableOffset: UInt32?
         var bestPriority = -1
 
-        let recordOffsets = (0..<Int(numTables)).lazy.map { o + 4 + $0 * 8 }.prefix { $0 + 8 <= data.count }
-
-        for recordOffset in recordOffsets {
-
-            let platformID = readUInt16(data, at: recordOffset)
-            let encodingID = readUInt16(data, at: recordOffset + 2)
-            let subtableOffset = readUInt32(data, at: recordOffset + 4)
+        for index in 0..<numTables {
+            guard let entry = bytes.part(at: 4 + index * 8, count: 8) else { break }
+            let platformID: UInt16 = try entry.integer(at: 0, or: small)
+            let encodingID: UInt16 = try entry.integer(at: 2, or: small)
+            let subtableOffset: UInt32 = try entry.integer(at: 4, or: small)
 
             let record = ISO.`14496`.`22`.EncodingRecord(
                 platformID: ISO.`14496`.`22`.PlatformID(rawValue: platformID) ?? .custom,
@@ -288,24 +251,21 @@ extension ISO.`14496`.`22`.FontFile {
         var unicodeMapping: [UInt32: UInt16] = [:]
 
         if let subtableOffset = bestSubtableOffset {
-            let subtableStart = o + Int(subtableOffset)
-            guard subtableStart + 2 <= data.count else {
-                throw ParsingError.invalidData("cmap subtable extends beyond file")
-            }
-            let format = readUInt16(data, at: subtableStart)
+            let subtable = bytes.from(Int(subtableOffset))
+            let format = try subtable.u16(0, or: ParsingError.invalidData("cmap subtable extends beyond file"))
 
             switch format {
             case 0:
-                unicodeMapping = try parseFormat0(data: data, offset: subtableStart)
+                unicodeMapping = try parseFormat0(subtable)
 
             case 4:
-                unicodeMapping = try parseFormat4(data: data, offset: subtableStart)
+                unicodeMapping = try parseFormat4(subtable)
 
             case 6:
-                unicodeMapping = try parseFormat6(data: data, offset: subtableStart)
+                unicodeMapping = try parseFormat6(subtable)
 
             case 12:
-                unicodeMapping = try parseFormat12(data: data, offset: subtableStart)
+                unicodeMapping = try parseFormat12(subtable)
 
             default:
                 throw ParsingError.unsupportedFormat("cmap format \(format)")
@@ -319,147 +279,97 @@ extension ISO.`14496`.`22`.FontFile {
         )
     }
 
-    private static func parseFormat0(
-        data: [Byte],
-        offset: Int
-    ) throws(ParsingError) -> [UInt32: UInt16] {
-        guard offset + 6 + 256 <= data.count else {
+    private static func parseFormat0(_ subtable: ISO.`14496`.`22`.Bytes) throws(ParsingError) -> [UInt32: UInt16] {
+        guard let glyphs = subtable.part(at: 6, count: 256) else {
             throw ParsingError.invalidData("cmap format 0 extends beyond table")
         }
 
         var mapping: [UInt32: UInt16] = [:]
-
-        for code in (0..<256) {
-            let glyphIndex = UInt16(data[offset + 6 + code].underlying)
-            if glyphIndex != 0 {
-                mapping[UInt32(code)] = glyphIndex
-            }
+        for (code, glyph) in zip(UInt32(0)..<256, glyphs.storage) where glyph.underlying != 0 {
+            mapping[code] = UInt16(glyph.underlying)
         }
-
         return mapping
     }
 
-    private static func parseFormat6(
-        data: [Byte],
-        offset: Int
-    ) throws(ParsingError) -> [UInt32: UInt16] {
-        guard offset + 10 <= data.count else {
-            throw ParsingError.invalidData("cmap format 6 header too small")
-        }
-
-        let firstCode = readUInt16(data, at: offset + 6)
-        let entryCount = Int(readUInt16(data, at: offset + 8))
-        let glyphIdArrayOffset = offset + 10
-
-        guard glyphIdArrayOffset + entryCount * 2 <= data.count,
-            Int(firstCode) + entryCount <= 0x10000
-        else {
-            throw ParsingError.invalidData("cmap format 6 extends beyond table")
-        }
+    private static func parseFormat6(_ subtable: ISO.`14496`.`22`.Bytes) throws(ParsingError) -> [UInt32: UInt16] {
+        let header = ParsingError.invalidData("cmap format 6 header too small")
+        let short = ParsingError.invalidData("cmap format 6 extends beyond table")
+        let firstCode: UInt16 = try subtable.integer(at: 6, or: header)
+        let entryCount: UInt16 = try subtable.integer(at: 8, or: header)
+        guard Int(firstCode) + Int(entryCount) <= 0x10000 else { throw short }
 
         var mapping: [UInt32: UInt16] = [:]
-
-        for i in (0..<entryCount) {
-            let glyphIndex = readUInt16(data, at: glyphIdArrayOffset + i * 2)
+        for index in 0..<entryCount {
+            let glyphIndex: UInt16 = try subtable.integer(at: 10 + Int(index) * 2, or: short)
             if glyphIndex != 0 {
-                mapping[UInt32(firstCode) + UInt32(i)] = glyphIndex
+                mapping[UInt32(firstCode) + UInt32(index)] = glyphIndex
             }
         }
-
         return mapping
     }
 
-    private static func parseFormat4(
-        data: [Byte],
-        offset: Int
-    ) throws(ParsingError) -> [UInt32: UInt16] {
-        guard offset + 14 <= data.count else {
-            throw ParsingError.invalidData("cmap format 4 header too small")
-        }
+    private static func parseFormat4(_ subtable: ISO.`14496`.`22`.Bytes) throws(ParsingError) -> [UInt32: UInt16] {
+        let short = ParsingError.invalidData("cmap format 4 extends beyond table")
+        let segCount = try subtable.u16(6, or: ParsingError.invalidData("cmap format 4 header too small")) / 2
+        guard subtable.count >= 16 + segCount * 8 else { throw short }
 
-        _ = readUInt16(data, at: offset + 2)
-        let segCountX2 = readUInt16(data, at: offset + 6)
-        let segCount = Int(segCountX2 / 2)
-
-        let endCodeOffset = offset + 14
-        let startCodeOffset = endCodeOffset + segCount * 2 + 2
-        let idDeltaOffset = startCodeOffset + segCount * 2
-        let idRangeOffsetOffset = idDeltaOffset + segCount * 2
-        let glyphIdArrayOffset = idRangeOffsetOffset + segCount * 2
-
-        guard glyphIdArrayOffset <= data.count else {
-            throw ParsingError.invalidData("cmap format 4 extends beyond table")
-        }
+        let endCodes = subtable.from(14)
+        let startCodes = subtable.from(16 + segCount * 2)
+        let idDeltas = subtable.from(16 + segCount * 4)
+        let idRangeOffsets = subtable.from(16 + segCount * 6)
 
         var mapping: [UInt32: UInt16] = [:]
+        for index in 0..<segCount {
+            let endCode: UInt16 = try endCodes.integer(at: index * 2, or: short)
+            let startCode: UInt16 = try startCodes.integer(at: index * 2, or: short)
+            let idDelta: UInt16 = try idDeltas.integer(at: index * 2, or: short)
+            let idRange = idRangeOffsets.from(index * 2)
+            let idRangeOffset = try idRange.u16(0, or: short)
 
-        let segments = (0..<segCount).prefix { i in readUInt16(data, at: startCodeOffset + i * 2) != 0xFFFF }
+            if startCode == 0xFFFF { break }
+            guard startCode <= endCode else {
+                throw ParsingError.invalidData("cmap format 4 segment ends before it starts")
+            }
 
-        for i in segments {
-            let endCode = readUInt16(data, at: endCodeOffset + i * 2)
-            let startCode = readUInt16(data, at: startCodeOffset + i * 2)
-            let idDelta = readInt16(data, at: idDeltaOffset + i * 2)
-            let idRangeOffset = readUInt16(data, at: idRangeOffsetOffset + i * 2)
-
-            for code in (startCode...endCode) {
+            for code in startCode...endCode {
                 let glyphIndex: UInt16
                 if idRangeOffset == 0 {
-                    glyphIndex = UInt16(truncatingIfNeeded: Int(code) + Int(idDelta))
+                    glyphIndex = code &+ idDelta
+                } else if let entry = idRange.part(at: idRangeOffset + (Int(code) - Int(startCode)) * 2, count: 2) {
+                    let glyphId: UInt16 = try entry.integer(at: 0, or: short)
+                    glyphIndex = glyphId != 0 ? glyphId &+ idDelta : 0
                 } else {
-                    let glyphIdOffset =
-                        idRangeOffsetOffset + i * 2 + Int(idRangeOffset) + Int(code - startCode) * 2
-                    if glyphIdOffset + 2 <= data.count {
-                        let glyphId = readUInt16(data, at: glyphIdOffset)
-                        glyphIndex =
-                            if glyphId != 0 {
-                                UInt16(truncatingIfNeeded: Int(glyphId) + Int(idDelta))
-                            } else {
-                                0
-                            }
-                    } else {
-                        glyphIndex = 0
-                    }
+                    glyphIndex = 0
                 }
                 if glyphIndex != 0 {
                     mapping[UInt32(code)] = glyphIndex
                 }
             }
         }
-
         return mapping
     }
 
-    private static func parseFormat12(
-        data: [Byte],
-        offset: Int
-    ) throws(ParsingError) -> [UInt32: UInt16] {
-        guard offset + 16 <= data.count else {
-            throw ParsingError.invalidData("cmap format 12 header too small")
-        }
-
-        let numGroups = readUInt32(data, at: offset + 12)
-        let groupsOffset = offset + 16
-
-        guard groupsOffset + Int(numGroups) * 12 <= data.count else {
-            throw ParsingError.invalidData("cmap format 12 extends beyond table")
-        }
+    private static func parseFormat12(_ subtable: ISO.`14496`.`22`.Bytes) throws(ParsingError) -> [UInt32: UInt16] {
+        let numGroups = try subtable.u32(12, or: ParsingError.invalidData("cmap format 12 header too small"))
+        let short = ParsingError.invalidData("cmap format 12 extends beyond table")
+        guard var groups = subtable.part(at: 16, count: numGroups * 12) else { throw short }
 
         var mapping: [UInt32: UInt16] = [:]
+        while !groups.isEmpty {
+            let startCharCode: UInt32 = try groups.next(or: short)
+            let endCharCode: UInt32 = try groups.next(or: short)
+            let startGlyphID: UInt32 = try groups.next(or: short)
+            guard startCharCode <= endCharCode, endCharCode <= 0x10FFFF else {
+                throw ParsingError.invalidData("cmap format 12 group is no range of code points")
+            }
 
-        for i in (0..<Int(numGroups)) {
-            let groupOffset = groupsOffset + i * 12
-            let startCharCode = readUInt32(data, at: groupOffset)
-            let endCharCode = readUInt32(data, at: groupOffset + 4)
-            let startGlyphID = readUInt32(data, at: groupOffset + 8)
-
-            for code in (startCharCode...endCharCode) {
-                let glyphIndex = UInt16(truncatingIfNeeded: startGlyphID + (code - startCharCode))
+            for code in startCharCode...endCharCode {
+                let glyphIndex = UInt16(truncatingIfNeeded: Int(startGlyphID) + Int(code) - Int(startCharCode))
                 if glyphIndex != 0 {
                     mapping[code] = glyphIndex
                 }
             }
         }
-
         return mapping
     }
 
@@ -470,29 +380,24 @@ extension ISO.`14496`.`22`.FontFile {
         guard let table = tableOffsets["name"] else {
             throw ParsingError.missingTable("name")
         }
-        let o = Int(table.offset)
-        guard o + 6 <= data.count else {
-            throw ParsingError.invalidData("name table too small")
-        }
+        let bytes = ISO.`14496`.`22`.Bytes(data).from(Int(table.offset))
+        let small = ParsingError.invalidData("name table too small")
 
-        let format = readUInt16(data, at: o)
-        let count = readUInt16(data, at: o + 2)
-        let stringOffset = readUInt16(data, at: o + 4)
-        let stringDataOffset = o + Int(stringOffset)
+        let format: UInt16 = try bytes.integer(at: 0, or: small)
+        let count = try bytes.u16(2, or: small)
+        let stringData = bytes.from(try bytes.u16(4, or: small))
 
         var nameRecords: [ISO.`14496`.`22`.NameRecord] = []
         var strings: [ISO.`14496`.`22`.NameID: String] = [:]
 
-        let recordOffsets = (0..<Int(count)).lazy.map { o + 6 + $0 * 12 }.prefix { $0 + 12 <= data.count }
-
-        for recordOffset in recordOffsets {
-
-            let platformID = readUInt16(data, at: recordOffset)
-            let encodingID = readUInt16(data, at: recordOffset + 2)
-            let languageID = readUInt16(data, at: recordOffset + 4)
-            let nameIDValue = readUInt16(data, at: recordOffset + 6)
-            let length = readUInt16(data, at: recordOffset + 8)
-            let offset = readUInt16(data, at: recordOffset + 10)
+        for index in 0..<count {
+            guard let entry = bytes.part(at: 6 + index * 12, count: 12) else { break }
+            let platformID: UInt16 = try entry.integer(at: 0, or: small)
+            let encodingID: UInt16 = try entry.integer(at: 2, or: small)
+            let languageID: UInt16 = try entry.integer(at: 4, or: small)
+            let nameIDValue: UInt16 = try entry.integer(at: 6, or: small)
+            let length: UInt16 = try entry.integer(at: 8, or: small)
+            let offset: UInt16 = try entry.integer(at: 10, or: small)
 
             guard let nameID = ISO.`14496`.`22`.NameID(rawValue: nameIDValue) else { continue }
 
@@ -506,27 +411,19 @@ extension ISO.`14496`.`22`.FontFile {
             )
             nameRecords.append(record)
 
-            let stringStart = stringDataOffset + Int(offset)
-            let stringEnd = stringStart + Int(length)
+            let isEnglish = languageID == 0x0409 || languageID == 0
+            guard isEnglish, strings[nameID] == nil, let string = stringData.part(at: Int(offset), count: Int(length)) else { continue }
 
-            if stringEnd <= data.count {
-                let stringBytes = Array(data[stringStart..<stringEnd])
-
-                let isUnicode = platformID == 3 || platformID == 0
-
-                let isEnglish = languageID == 0x0409 || languageID == 0
-
-                if isEnglish && strings[nameID] == nil {
-                    if isUnicode {
-
-                        let chars: [UInt16] = (0..<(stringBytes.count / 2)).map { pair in
-                            ISO.`14496`.`22`.Bytes(stringBytes).integer(at: pair * 2)
-                        }
-                        strings[nameID] = String(decoding: chars, as: UTF16.self)
-                    } else if platformID == 1 && encodingID == 0 {
-                        strings[nameID] = decodeMacRoman(stringBytes)
-                    }
+            if platformID == 3 || platformID == 0 {
+                var units: [UInt16] = []
+                units.reserveCapacity(Int(length) / 2)
+                var rest = string
+                while rest.count >= 2 {
+                    units.append(try rest.next(or: small))
                 }
+                strings[nameID] = String(decoding: units, as: UTF16.self)
+            } else if platformID == 1 && encodingID == 0 {
+                strings[nameID] = decodeMacRoman(string)
             }
         }
 
@@ -544,24 +441,22 @@ extension ISO.`14496`.`22`.FontFile {
         guard let table = tableOffsets["post"] else {
             throw ParsingError.missingTable("post")
         }
-        let o = Int(table.offset)
-        guard o + 32 <= data.count else {
-            throw ParsingError.invalidData("post table too small")
-        }
+        let bytes = ISO.`14496`.`22`.Bytes(data).from(Int(table.offset))
+        let small = ParsingError.invalidData("post table too small")
 
-        let version = ISO.`14496`.`22`.Fixed(rawValue: readInt32(data, at: o))
-        let italicAngleFP = ISO.`14496`.`22`.Fixed(rawValue: readInt32(data, at: o + 4))
+        let version = ISO.`14496`.`22`.Fixed(rawValue: try bytes.integer(at: 0, or: small))
+        let italicAngleFP = ISO.`14496`.`22`.Fixed(rawValue: try bytes.integer(at: 4, or: small))
 
         return ISO.`14496`.`22`.PostTable(
             version: version,
             italicAngle: italicAngleFP.doubleValue,
-            underlinePosition: readInt16(data, at: o + 8),
-            underlineThickness: readInt16(data, at: o + 10),
-            isFixedPitch: readUInt32(data, at: o + 12) != 0,
-            minMemType42: readUInt32(data, at: o + 16),
-            maxMemType42: readUInt32(data, at: o + 20),
-            minMemType1: readUInt32(data, at: o + 24),
-            maxMemType1: readUInt32(data, at: o + 28),
+            underlinePosition: try bytes.integer(at: 8, or: small),
+            underlineThickness: try bytes.integer(at: 10, or: small),
+            isFixedPitch: try bytes.u32(12, or: small) != 0,
+            minMemType42: try bytes.integer(at: 16, or: small),
+            maxMemType42: try bytes.integer(at: 20, or: small),
+            minMemType1: try bytes.integer(at: 24, or: small),
+            maxMemType1: try bytes.integer(at: 28, or: small),
             glyphNames: nil
         )
     }
@@ -588,29 +483,19 @@ extension ISO.`14496`.`22`.FontFile {
         guard let table = tableOffsets["loca"] else {
             return nil
         }
-        let o = Int(table.offset)
-        let numEntries = Int(numGlyphs) + 1
+        var rest = ISO.`14496`.`22`.Bytes(data).from(Int(table.offset))
+        let small = ParsingError.invalidData("loca table too small")
 
-        var offsets: [UInt32] = []
-        offsets.reserveCapacity(numEntries)
-
-        if indexToLocFormat == 0 {
-
-            let expectedSize = numEntries * 2
-            guard o + expectedSize <= data.count else { return nil }
-
-            for i in (0..<numEntries) {
-                let offset = readUInt16(data, at: o + i * 2)
-                offsets.append(UInt32(offset) * 2)
-            }
-        } else {
-
-            let expectedSize = numEntries * 4
-            guard o + expectedSize <= data.count else { return nil }
-
-            for i in (0..<numEntries) {
-                offsets.append(readUInt32(data, at: o + i * 4))
-            }
+        let offsets: [UInt32]
+        do throws(ParsingError) {
+            offsets =
+                if indexToLocFormat == 0 {
+                    try (0...numGlyphs).map { _ throws(ParsingError) in UInt32(try rest.next(or: small) as UInt16) * 2 }
+                } else {
+                    try (0...numGlyphs).map { _ throws(ParsingError) in try rest.next(or: small) }
+                }
+        } catch {
+            return nil
         }
 
         return ISO.`14496`.`22`.LocaTable(offsets: offsets)
@@ -622,52 +507,19 @@ extension ISO.`14496`.`22`.FontFile {
         tableOffsets: [String: (offset: UInt32, length: UInt32)]
     ) -> [Byte]? {
         guard let table = tableOffsets[tag] else { return nil }
-        let start = Int(table.offset)
-        let length = Int(table.length)
-        guard start <= data.count, length <= data.count - start else { return nil }
-        return Array(data[start..<(start + length)])
+        return ISO.`14496`.`22`.Bytes(data).part(at: Int(table.offset), count: Int(table.length)).map { Array($0.storage) }
     }
 
     static func parseGlyf(
         data: [Byte],
         tableOffsets: [String: (offset: UInt32, length: UInt32)]
     ) -> ISO.`14496`.`22`.GlyfTable? {
-        guard let table = tableOffsets["glyf"] else {
-            return nil
-        }
-        let o = Int(table.offset)
-        let length = Int(table.length)
-
-        guard o + length <= data.count else { return nil }
-
-        return ISO.`14496`.`22`.GlyfTable(
-            data: Array(data[o..<(o + length)]),
-            tableOffset: table.offset
-        )
+        guard let offset = tableOffsets["glyf"]?.offset, let glyphs = table("glyf", data: data, tableOffsets: tableOffsets) else { return nil }
+        return ISO.`14496`.`22`.GlyfTable(data: glyphs, tableOffset: offset)
     }
 }
 
-private func readUInt16(_ data: [Byte], at offset: Int) -> UInt16 {
-    ISO.`14496`.`22`.Bytes(data).integer(at: offset)
-}
-
-private func readInt16(_ data: [Byte], at offset: Int) -> Int16 {
-    ISO.`14496`.`22`.Bytes(data).integer(at: offset)
-}
-
-private func readUInt32(_ data: [Byte], at offset: Int) -> UInt32 {
-    ISO.`14496`.`22`.Bytes(data).integer(at: offset)
-}
-
-private func readInt32(_ data: [Byte], at offset: Int) -> Int32 {
-    ISO.`14496`.`22`.Bytes(data).integer(at: offset)
-}
-
-private func readInt64(_ data: [Byte], at offset: Int) -> Int64 {
-    ISO.`14496`.`22`.Bytes(data).integer(at: offset)
-}
-
-private let macRomanHighHalf: [UInt16] = [
+private let macRomanHighHalf: InlineArray<128, UInt16> = [
     0x00C4, 0x00C5, 0x00C7, 0x00C9, 0x00D1, 0x00D6, 0x00DC, 0x00E1, 0x00E0, 0x00E2, 0x00E4, 0x00E3, 0x00E5, 0x00E7, 0x00E9, 0x00E8,
     0x00EA, 0x00EB, 0x00ED, 0x00EC, 0x00EE, 0x00EF, 0x00F1, 0x00F3, 0x00F2, 0x00F4, 0x00F6, 0x00F5, 0x00FA, 0x00F9, 0x00FB, 0x00FC,
     0x2020, 0x00B0, 0x00A2, 0x00A3, 0x00A7, 0x2022, 0x00B6, 0x00DF, 0x00AE, 0x00A9, 0x2122, 0x00B4, 0x00A8, 0x2260, 0x00C6, 0x00D8,
@@ -678,11 +530,11 @@ private let macRomanHighHalf: [UInt16] = [
     0xF8FF, 0x00D2, 0x00DA, 0x00DB, 0x00D9, 0x0131, 0x02C6, 0x02DC, 0x00AF, 0x02D8, 0x02D9, 0x02DA, 0x00B8, 0x02DD, 0x02DB, 0x02C7,
 ]
 
-private func decodeMacRoman(_ bytes: [Byte]) -> String {
+private func decodeMacRoman(_ bytes: ISO.`14496`.`22`.Bytes) -> String {
     String(
-        decoding: bytes.map { byte in
+        decoding: bytes.storage.map { byte in
             let value = byte.underlying
-            return value < 0x80 ? UInt16(value) : macRomanHighHalf[Int(value) - 0x80]
+            return value < 0x80 ? UInt16(value) : macRomanHighHalf[Int(value & 0x7F)]
         },
         as: UTF16.self
     )

@@ -6,69 +6,51 @@ extension ISO.`14496`.`22`.CFF {
         let bytes = ISO.`14496`.`22`.Bytes(data)
         let major = try bytes.u8(0, or: ISO.`14496`.`22`.Outline.Error.malformed)
         guard major == 1 else { throw major == 2 ? .unsupported(.cff2) : .malformed }
-        let names = try Index(bytes, at: try bytes.u8(2, or: ISO.`14496`.`22`.Outline.Error.malformed))
-        let tops = try Index(bytes, at: names.end)
-        let strings = try Index(bytes, at: tops.end)
-        let global = try Index(bytes, at: strings.end)
-        let top = try Dictionary(bytes, in: try tops.range(0, in: bytes))
+        let names = try Index(bytes.from(try bytes.u8(2, or: ISO.`14496`.`22`.Outline.Error.malformed)))
+        let tops = try Index(names.rest)
+        let strings = try Index(tops.rest)
+        let global = try Index(strings.rest)
+        let top = try Dictionary(try tops.object(0))
 
         guard top.offset(Dictionary.charstringType) ?? 2 == 2 else { throw .malformed }
         guard let charStringsOffset = top.offset(Dictionary.charStrings) else { throw .malformed }
-        let charStrings = try Index(bytes, at: charStringsOffset)
-        let glyph = Int(glyphIndex)
-        guard glyph < charStrings.count else { throw .glyph(glyphIndex) }
+        let charStrings = try Index(bytes.from(charStringsOffset))
+        guard glyphIndex < charStrings.count else { throw .glyph(glyphIndex) }
 
         var fontDictionary = top
         if let arrayOffset = top.offset(Dictionary.fontArray) {
             guard let selectOffset = top.offset(Dictionary.fontSelect) else { throw .malformed }
-            let fonts = try Index(bytes, at: arrayOffset)
-            let selected = try Self.fontIndex(bytes, at: selectOffset, glyph: glyph, glyphCount: charStrings.count)
-            fontDictionary = try Dictionary(bytes, in: try fonts.range(selected, in: bytes))
+            let fonts = try Index(bytes.from(arrayOffset))
+            let selected = try Self.fontIndex(bytes.from(selectOffset), glyph: glyphIndex)
+            fontDictionary = try Dictionary(try fonts.object(selected))
         }
 
         var local: Index?
         if let entry = fontDictionary.entries[Dictionary.private] {
-            guard entry.count == 2, entry[0] >= 0, bytes.has(entry[0], at: entry[1]) else { throw .malformed }
-            let privateDictionary = try Dictionary(bytes, in: entry[1]..<(entry[1] + entry[0]))
-            if let subroutines = privateDictionary.offset(Dictionary.subroutines) {
-                local = try Index(bytes, at: entry[1] + subroutines)
+            guard entry.count == 2, let used = bytes.part(at: entry[1], count: entry[0]) else { throw .malformed }
+            if let subroutines = try Dictionary(used).offset(Dictionary.subroutines) {
+                local = try Index(bytes.from(entry[1]).from(subroutines))
             }
         }
 
-        var charstring = Charstring(bytes: bytes, global: global, local: local)
-        try charstring.run(try charStrings.range(glyph, in: bytes), depth: 0)
+        var charstring = Charstring(global: global, local: local)
+        try charstring.run(try charStrings.object(Int(glyphIndex)), depth: 0)
         guard charstring.ended else { throw .malformed }
         return .init(subpaths: charstring.subpaths)
     }
 
-    private static func fontIndex(
-        _ bytes: ISO.`14496`.`22`.Bytes,
-        at offset: Int,
-        glyph: Int,
-        glyphCount: Int
-    ) throws(ISO.`14496`.`22`.Outline.Error) -> Int {
-        switch try bytes.u8(offset, or: ISO.`14496`.`22`.Outline.Error.malformed) {
+    private static func fontIndex(_ select: ISO.`14496`.`22`.Bytes, glyph: UInt16) throws(ISO.`14496`.`22`.Outline.Error) -> Int {
+        switch try select.u8(0, or: ISO.`14496`.`22`.Outline.Error.malformed) {
         case 0:
-            return try bytes.u8(offset + 1 + glyph, or: ISO.`14496`.`22`.Outline.Error.malformed)
+            return try select.u8(1 + Int(glyph), or: ISO.`14496`.`22`.Outline.Error.malformed)
 
         case 3:
-            let rangeCount = try bytes.u16(offset + 1, or: ISO.`14496`.`22`.Outline.Error.malformed)
-            var low = 0
-            var high = rangeCount
-            while low < high {
-                let middle = (low + high) / 2
-                let record = offset + 3 + middle * 3
-                let first = try bytes.u16(record, or: ISO.`14496`.`22`.Outline.Error.malformed)
-                let next = try bytes.u16(record + 3, or: ISO.`14496`.`22`.Outline.Error.malformed)
-                if glyph < first {
-                    high = middle
-                } else if glyph >= next {
-                    low = middle + 1
-                } else {
-                    return try bytes.u8(record + 2, or: ISO.`14496`.`22`.Outline.Error.malformed)
-                }
+            let count: UInt16 = try select.integer(at: 1, or: ISO.`14496`.`22`.Outline.Error.malformed)
+            let match = try select.from(3).search(Int(glyph), count: count, size: 3) { record throws(ISO.`14496`.`22`.Outline.Error) in
+                (try record.u16(0, or: ISO.`14496`.`22`.Outline.Error.malformed), try record.u16(3, or: ISO.`14496`.`22`.Outline.Error.malformed) - 1)
             }
-            throw .malformed
+            guard let match else { throw .malformed }
+            return try match.record.u8(2, or: ISO.`14496`.`22`.Outline.Error.malformed)
 
         default:
             throw .malformed

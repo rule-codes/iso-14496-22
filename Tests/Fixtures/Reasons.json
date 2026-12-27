@@ -1,0 +1,23 @@
+[
+  {
+    "place": "Sources/ISO 14496-22/ISO.14496.22.Bytes.swift range range",
+    "digest": "6af5b02683ccad3a-611543220fc054a9",
+    "claim": "safe",
+    "reason": "The memberwise initializer is private to this file, and every value made there keeps 0 <= start <= end <= base.count: init(_:) gives 0 and base.count; from(_:) gives end, or start plus an offset it has tested to lie in 0..<count; part(at:count:) returns nil unless offset >= 0, size >= 0, offset <= count and size <= count - offset; next(or:) moves start only after integer(at:or:) found that many bytes at 0. base and end are constants. So start <= end.",
+    "writer": 9646
+  },
+  {
+    "place": "Sources/ISO 14496-22/ISO.14496.22.Bytes.swift storage index",
+    "digest": "da4bc4fed2559afa-2de90824d532c4c5",
+    "claim": "safe",
+    "reason": "The memberwise initializer is private to this file, and every value made there keeps 0 <= start <= end <= base.count: init(_:) gives 0 and base.count; from(_:) gives end, or start plus an offset it has tested to lie in 0..<count; part(at:count:) returns nil unless offset >= 0, size >= 0, offset <= count and size <= count - offset; next(or:) moves start only after integer(at:or:) found that many bytes at 0. base and end are constants. So range lies in base.indices.",
+    "writer": 9646
+  },
+  {
+    "place": "Sources/ISO 14496-22/ISO.14496.22.Bytes.swift integer index",
+    "digest": "9a6de7d2fea7c375-af54d3b65224e2a4",
+    "claim": "safe",
+    "reason": "The memberwise initializer is private to this file, and every value made there keeps 0 <= start <= end <= base.count: init(_:) gives 0 and base.count; from(_:) gives end, or start plus an offset it has tested to lie in 0..<count; part(at:count:) returns nil unless offset >= 0, size >= 0, offset <= count and size <= count - offset; next(or:) moves start only after integer(at:or:) found that many bytes at 0. base and end are constants. So part.range, made by part(at:count:), lies in the indices of part.base, whose span it cuts.",
+    "writer": 9646
+  }
+]

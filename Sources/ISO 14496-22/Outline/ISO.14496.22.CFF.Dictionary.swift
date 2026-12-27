@@ -20,56 +20,44 @@ extension ISO.`14496`.`22`.CFF.Dictionary {
 
     static let fontSelect = 0x0C25
 
-    init(_ bytes: ISO.`14496`.`22`.Bytes, in range: Range<Int>) throws(ISO.`14496`.`22`.Outline.Error) {
+    init(_ bytes: ISO.`14496`.`22`.Bytes) throws(ISO.`14496`.`22`.Outline.Error) {
+        var rest = bytes
         var operands: [Int] = []
         operands.reserveCapacity(48)
-        var cursor = range.lowerBound
-        while cursor < range.upperBound {
-            let first = try bytes.u8(cursor, or: ISO.`14496`.`22`.Outline.Error.malformed)
-            cursor += 1
+        while !rest.isEmpty {
+            let first = Int(try rest.next(or: ISO.`14496`.`22`.Outline.Error.malformed) as UInt8)
             switch first {
             case 0...21:
-                var key = first
-                if first == 12 {
-                    guard cursor < range.upperBound else { throw .malformed }
-                    key = 0x0C00 | (try bytes.u8(cursor, or: ISO.`14496`.`22`.Outline.Error.malformed))
-                    cursor += 1
-                }
+                let key = first == 12 ? 0x0C00 | Int(try rest.next(or: ISO.`14496`.`22`.Outline.Error.malformed) as UInt8) : first
                 entries[key] = operands
                 operands.removeAll(keepingCapacity: true)
 
             case 28:
-                operands.append(try bytes.i16(cursor, or: ISO.`14496`.`22`.Outline.Error.malformed))
-                cursor += 2
+                operands.append(Int(try rest.next(or: ISO.`14496`.`22`.Outline.Error.malformed) as Int16))
 
             case 29:
-                operands.append(try bytes.i32(cursor, or: ISO.`14496`.`22`.Outline.Error.malformed))
-                cursor += 4
+                operands.append(Int(try rest.next(or: ISO.`14496`.`22`.Outline.Error.malformed) as Int32))
 
             case 30:
-                var ended = false
-                while !ended {
-                    let pair = try bytes.u8(cursor, or: ISO.`14496`.`22`.Outline.Error.malformed)
-                    cursor += 1
-                    ended = pair >> 4 == 0xF || pair & 0xF == 0xF
-                }
+                var pair: UInt8
+                repeat {
+                    pair = try rest.next(or: ISO.`14496`.`22`.Outline.Error.malformed)
+                } while pair >> 4 != 0xF && pair & 0xF != 0xF
                 operands.append(0)
 
             case 32...246:
                 operands.append(first - 139)
 
             case 247...250:
-                operands.append((first - 247) * 256 + (try bytes.u8(cursor, or: ISO.`14496`.`22`.Outline.Error.malformed)) + 108)
-                cursor += 1
+                operands.append((first - 247) * 256 + Int(try rest.next(or: ISO.`14496`.`22`.Outline.Error.malformed) as UInt8) + 108)
 
             case 251...254:
-                operands.append(-(first - 251) * 256 - (try bytes.u8(cursor, or: ISO.`14496`.`22`.Outline.Error.malformed)) - 108)
-                cursor += 1
+                operands.append(-(first - 251) * 256 - Int(try rest.next(or: ISO.`14496`.`22`.Outline.Error.malformed) as UInt8) - 108)
 
             default:
                 throw .malformed
             }
-            guard cursor <= range.upperBound, operands.count <= 48 else { throw .malformed }
+            guard operands.count <= 48 else { throw .malformed }
         }
     }
 

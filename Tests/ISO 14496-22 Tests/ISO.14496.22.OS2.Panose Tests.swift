@@ -58,6 +58,12 @@ extension `ISO.14496.22.OS2.Panose Tests` {
         typealias Tests = `ISO.14496.22.OS2.Panose Tests`
 
         @Test
+        func `Digits that are not given are 0`() {
+            #expect(ISO.`14496`.`22`.OS2.Panose([]) == ISO.`14496`.`22`.OS2.Panose([UInt8](repeating: 0, count: 10)))
+            #expect(ISO.`14496`.`22`.OS2.Panose([2, 1]).bSerifStyle == 1)
+        }
+
+        @Test
         func `The ten digits are named in the table's order, missing ones any`() {
             let panose = ISO.`14496`.`22`.OS2.Panose([2, 11, 6, 9, 5, 4, 3, 2, 1, 7])
             #expect(panose.bFamilyType == 2 && panose.bSerifStyle == 11 && panose.bWeight == 6)

@@ -325,3 +325,71 @@ extension `ISO.14496.22.GPOS Tests` {
         }
     }
 }
+
+extension `ISO.14496.22.GPOS Tests` {
+    @Suite
+    struct `Invalid data` {
+        typealias Tests = `ISO.14496.22.GPOS Tests`
+
+        typealias ParsingError = ISO.`14496`.`22`.FontFile.ParsingError
+
+        static let listed = Tests.pairs([(first: 5, pairs: [(7, [-40])])])
+
+        static func replacing(_ bytes: [UInt8], at offset: Int, with value: Int) -> [UInt8] {
+            Array(bytes[..<offset]) + Build.be16(value) + Array(bytes[(offset + 2)...])
+        }
+
+        @Test
+        func `An index one past its list is out of range`() {
+            #expect(throws: ParsingError.invalidData("GPOS lookup index out of range")) {
+                try Tests.pair(Tests.table(features: [("kern", Tests.feature([1]))], lookups: [Tests.lookup([Self.listed])]), 5, 7)
+            }
+            #expect(throws: ParsingError.invalidData("GPOS feature index out of range")) {
+                try Tests.pair(Tests.table(scripts: [("DFLT", Tests.script(default: [1]))], lookups: [Tests.lookup([Self.listed])]), 5, 7)
+            }
+            let covered = Tests.pairs(coverage: Tests.coverage([4, 5]), [(first: 5, pairs: [(7, [-40])])])
+            #expect(throws: ParsingError.invalidData("GPOS pair set index out of range")) { try Tests.pair(Tests.table(lookups: [Tests.lookup([covered])]), 5, 7) }
+        }
+
+        @Test
+        func `A class that has no record gives no pair, for either glyph`() throws {
+            let one: [UInt8] = [1, 5, 1, 1].flatMap(Build.be16)
+            let none: [UInt8] = [2, 0].flatMap(Build.be16)
+            for (first, second) in [(one, none), (none, one)] {
+                let classed = Tests.classes(coverage: Tests.coverage([5]), first: first, second: second, records: [[[-9]]])
+                #expect(try Tests.pair(Tests.table(lookups: [Tests.lookup([classed])]), 5, 5) == Tests.Pair())
+                #expect(try Tests.pair(Tests.table(lookups: [Tests.lookup([classed, Tests.pairs([(first: 5, pairs: [(5, [3])])])])]), 5, 5) == Tests.advance(3))
+            }
+        }
+
+        @Test
+        func `A format that is not known is refused by name`() {
+            func refused(_ subtable: [UInt8], type: Int = 2) -> ParsingError? {
+                do throws(ParsingError) {
+                    _ = try Tests.pair(Tests.table(lookups: [Tests.lookup(type: type, [subtable])]), 5, 7)
+                    return nil
+                } catch {
+                    return error
+                }
+            }
+            let classed = Tests.classes(coverage: Tests.coverage([5]), first: [3, 0].flatMap(Build.be16), second: [2, 0].flatMap(Build.be16), records: [[[-9]]])
+            #expect(refused(classed) == .unsupportedFormat("GPOS class definition format 3"))
+            #expect(refused(Self.replacing(Self.listed, at: 0, with: 3)) == .unsupportedFormat("GPOS pair adjustment format 3"))
+            #expect(refused(Tests.pairs(coverage: [3, 0].flatMap(Build.be16), [(first: 5, pairs: [])])) == .unsupportedFormat("GPOS coverage format 3"))
+            #expect(refused(Self.replacing(Tests.extended(Self.listed), at: 0, with: 2), type: 9) == .unsupportedFormat("GPOS extension format other than 1"))
+            let table = Tests.table(lookups: [Tests.lookup([Self.listed])])
+            #expect(throws: ParsingError.unsupportedFormat("GPOS major version other than 1")) { try Tests.pair(Self.replacing(table, at: 0, with: 2), 5, 7) }
+        }
+
+        @Test
+        func `The largest list is searched to both its ends`() throws {
+            let glyphs = Array(0..<0xFFFF)
+            let set = Build.be16(0xFFFF) + glyphs.flatMap { Build.be16($0) + Build.be16($0 == 0 ? -1 : $0 == 0xFFFE ? -2 : 0) }
+            let subtable = [1, 12, 4, 0, 1, 18].flatMap(Build.be16) + Tests.coverage([5]) + set
+            let table = Tests.table(lookups: [Tests.lookup([subtable])])
+            #expect(try Tests.pair(table, 5, 0) == Tests.advance(-1))
+            #expect(try Tests.pair(table, 5, 0xFFFE) == Tests.advance(-2))
+            #expect(try Tests.pair(table, 5, 0xFFFF) == Tests.Pair())
+        }
+    }
+}

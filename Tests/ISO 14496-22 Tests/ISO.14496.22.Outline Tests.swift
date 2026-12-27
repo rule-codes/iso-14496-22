@@ -259,3 +259,76 @@ extension `ISO.14496.22.Outline Tests` {
         }
     }
 }
+
+extension `ISO.14496.22.Outline Tests` {
+    @Suite
+    struct `Glyph data limits` {
+        typealias Tests = `ISO.14496.22.Outline Tests`
+
+        @Test
+        func `A header alone has no contours`() throws {
+            #expect(try Tests.outline([Tests.header(contours: 0)]).isEmpty)
+        }
+
+        @Test
+        func `A flag repeated past the last point is malformed`() throws {
+            func glyph(_ repeats: UInt8) -> [UInt8] {
+                Tests.header(contours: 1) + Build.be16(2) + Build.be16(0) + [0x09, repeats] + [0, 10, 10, 0, 0, 10, 0, 0].flatMap(Build.be16)
+            }
+            #expect(try Tests.outline([glyph(2)]) == [["M 0 0", "L 10 0", "L 20 10", "L 0 0", "Z"]])
+            #expect(throws: ISO.`14496`.`22`.Outline.Error.malformed) { try Tests.outline([glyph(3)]) }
+        }
+
+        @Test
+        func `A contour that ends off-curve is closed by its last curve, also where that returns to the start`() throws {
+            let loop: [Tests.Point] = [(0, 0, true), (50, 50, false)]
+            #expect(try Tests.outline([Tests.simple([loop])]) == [["M 0 0", "Q 50 50 0 0", "Z"]])
+        }
+
+        @Test
+        func `Point numbers may be bytes`() throws {
+            let base = Tests.simple([Tests.triangle])
+            let matched = Tests.composite([Tests.component(1, 0, 0), Tests.component(1, flags: 0x0000, 2, 0)])
+            #expect(try Tests.outline([matched, base])[1] == ["M 50 80", "L 150 80", "L 100 160", "L 50 80", "Z"])
+        }
+
+        @Test
+        func `An offset past the glyph data, or before the one before it, is malformed`() {
+            let base = Build.font(glyphs: [Tests.simple([Tests.triangle])])
+            for offsets in [[0, 1000], [20, 10]] as [[UInt32]] {
+                #expect(throws: ISO.`14496`.`22`.Outline.Error.malformed) {
+                    try base.glyf?.glyph(0, loca: .init(offsets: offsets), hmtx: base.hmtx, ancestors: [])
+                }
+            }
+        }
+
+        @Test
+        func `Glyph data is given for a range that lies in the table`() {
+            let table = ISO.`14496`.`22`.GlyfTable(data: Build.bytes([0xFF, 0xFF, 1]), tableOffset: 0)
+            #expect(table.glyphData(start: 1, end: 3) == Build.bytes([0xFF, 1]))
+            #expect(table.glyphData(start: 3, end: 3) == [])
+            #expect(table.glyphData(start: 2, end: 1) == nil)
+            #expect(table.glyphData(start: 0, end: 4) == nil)
+            #expect(table.isComposite(start: 0, end: 3))
+            #expect(!table.isComposite(start: 1, end: 1))
+            #expect(!table.isComposite(start: 2, end: 3))
+            #expect(!table.isComposite(start: 9, end: 10))
+            #expect(ISO.`14496`.`22`.GlyfTable(data: Build.bytes([0xFF, 0xFF]), tableOffset: 0).isComposite(start: 0, end: 2))
+        }
+
+        @Test(
+            arguments: [
+                (0x0000, []), (0x0001, []), (0x0008, [1]), (0x0041, [1, 2]), (0x0080, [1, 2, 3, 4]),
+            ] as [(Int, [Int])]
+        )
+        func `The components of a composite are found past arguments and scales of every size, and never past its end`(flags: Int, transform: [Int]) {
+            let glyph = Tests.composite([Tests.component(7, flags: flags, 0, 0, transform: transform), Tests.component(8, flags: flags, 0, 0, transform: transform)])
+            let next = Tests.composite([Tests.component(9, 0, 0)])
+            let table = ISO.`14496`.`22`.GlyfTable(data: Build.bytes(glyph + next), tableOffset: 0)
+            #expect(table.componentGlyphIDs(start: 0, end: UInt32(glyph.count)) == [7, 8])
+            #expect(table.componentGlyphIDs(start: UInt32(glyph.count), end: 1000) == [9])
+            #expect(table.componentGlyphIDs(start: 0, end: 13) == [])
+            #expect(table.componentGlyphIDs(start: 0, end: 14) == [7])
+        }
+    }
+}

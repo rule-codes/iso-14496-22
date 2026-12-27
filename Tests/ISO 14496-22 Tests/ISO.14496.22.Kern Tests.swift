@@ -104,3 +104,35 @@ extension `ISO.14496.22.Kern Tests` {
         }
     }
 }
+
+extension `ISO.14496.22.Kern Tests` {
+    @Suite
+    struct `Kern limits` {
+        typealias Tests = `ISO.14496.22.Kern Tests`
+
+        typealias ParsingError = ISO.`14496`.`22`.FontFile.ParsingError
+
+        @Test
+        func `The first value of a class subtable is read, and one before the array or past the table is none`() throws {
+            let table = Tests.table([Tests.classes(leftFirst: 1, left: [0], rightFirst: 1, right: [0], values: [[-10]])])
+            #expect(try Tests.adjustment(table, 1, 1) == -10)
+            let before = Tests.table([Tests.classes(leftFirst: 1, left: [-1], rightFirst: 1, right: [0], values: [[-10]])])
+            #expect(try Tests.adjustment(before, 1, 1) == 0)
+            let after = Tests.table([Tests.classes(leftFirst: 1, left: [1], rightFirst: 1, right: [0], values: [[-10]])])
+            #expect(try Tests.adjustment(after, 1, 1) == 0)
+        }
+
+        @Test
+        func `A subtable is at least its header long`() throws {
+            let last = Tests.pairs([(1, 2, -8)])
+            func unknown(_ length: Int) -> [UInt8] { [0, length, 0x0301].flatMap(Build.be16) }
+            #expect(try Tests.adjustment(Tests.table([unknown(6), last]), 1, 2) == -8)
+            #expect(throws: ParsingError.invalidData("kern subtable length too small")) { try Tests.adjustment(Tests.table([unknown(5), last]), 1, 2) }
+            let classes: [UInt8] = [0, 14, 0x0201, 0, 8, 8, 0].flatMap(Build.be16)
+            #expect(try Tests.adjustment(Tests.table([classes, last]), 1, 2) == -8)
+            #expect(throws: ParsingError.invalidData("kern format 2 extends beyond table")) {
+                try Tests.adjustment(Tests.table([Build.be16(0) + Build.be16(13) + classes.dropFirst(4), last]), 1, 2)
+            }
+        }
+    }
+}

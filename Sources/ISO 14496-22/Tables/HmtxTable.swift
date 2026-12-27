@@ -27,15 +27,9 @@ extension ISO.`14496`.`22`.HmtxTable {
 
     public func leftSideBearing(for glyphIndex: UInt16) -> Int16 {
         let index = Int(glyphIndex)
-        if index < hMetrics.count {
-            return hMetrics[index].leftSideBearing
-        } else {
-            let lsbIndex = index - hMetrics.count
-            if lsbIndex < leftSideBearings.count {
-                return leftSideBearings[lsbIndex]
-            }
-        }
-        return 0
+        if index < hMetrics.count { return hMetrics[index].leftSideBearing }
+        let position = index - hMetrics.count
+        return position >= 0 && position < leftSideBearings.count ? leftSideBearings[position] : 0
     }
 }
 

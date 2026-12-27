@@ -99,21 +99,20 @@ extension ISO.`14496`.`22`.OS2 {
 
     public init(data: [Byte]) throws(ISO.`14496`.`22`.FontFile.ParsingError) {
         let bytes = ISO.`14496`.`22`.Bytes(data)
-        let version = UInt16(try bytes.u16(0, or: ISO.`14496`.`22`.FontFile.ParsingError.invalidData("OS/2 table too small for its version")))
-        guard bytes.has(Self.size(version: version), at: 0) else {
+        let truncated = ISO.`14496`.`22`.FontFile.ParsingError.invalidData("OS/2 table too small for its version")
+        let version: UInt16 = try bytes.integer(at: 0, or: truncated)
+        guard bytes.count >= Self.size(version: version), let panose = bytes.part(at: 32, count: 10) else {
             throw .invalidData("OS/2 version \(version) table too small: \(data.count) of \(Self.size(version: version)) bytes")
         }
-        let truncated = ISO.`14496`.`22`.FontFile.ParsingError.invalidData("OS/2 table too small for its version")
         func i16(_ offset: Int) throws(ISO.`14496`.`22`.FontFile.ParsingError) -> Int16 {
-            Int16(truncatingIfNeeded: try bytes.i16(offset, or: truncated))
+            try bytes.integer(at: offset, or: truncated)
         }
         func u16(_ offset: Int) throws(ISO.`14496`.`22`.FontFile.ParsingError) -> UInt16 {
-            UInt16(truncatingIfNeeded: try bytes.u16(offset, or: truncated))
+            try bytes.integer(at: offset, or: truncated)
         }
         func u32(_ offset: Int) throws(ISO.`14496`.`22`.FontFile.ParsingError) -> UInt32 {
-            UInt32(truncatingIfNeeded: try bytes.u32(offset, or: truncated))
+            try bytes.integer(at: offset, or: truncated)
         }
-        let panose = data[32..<42].map(\.underlying)
         try self.init(
             version: version,
             xAvgCharWidth: i16(2),
@@ -131,7 +130,7 @@ extension ISO.`14496`.`22`.OS2 {
             yStrikeoutSize: i16(26),
             yStrikeoutPosition: i16(28),
             sFamilyClass: i16(30),
-            panose: panose,
+            panose: panose.storage.map(\.underlying),
             ulUnicodeRange1: u32(42),
             ulUnicodeRange2: u32(46),
             ulUnicodeRange3: u32(50),

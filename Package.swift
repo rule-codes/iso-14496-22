@@ -28,8 +28,6 @@ let package = Package(
             url: "https://github.com/rule-codes/byte",
             branch: "main"
         ),
-        .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
-        .package(url: "https://github.com/rule-codes/ordinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/span", branch: "main"),
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
         .package(url: "https://github.com/rule-codes/process", branch: "main"),
@@ -48,8 +46,6 @@ let package = Package(
                 .product(name: "ISO 14496", package: "iso-14496"),
                 .product(name: "Binary", package: "binary"),
                 .product(name: "Byte", package: "byte"),
-                .product(name: "Cardinal", package: "cardinal"),
-                .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Span", package: "span"),
                 .product(name: "Geometry", package: "geometry"),
                 .product(name: "Numeric", package: "numeric"),

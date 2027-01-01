@@ -7,38 +7,86 @@
     @Suite
     struct `OTS Tests` {
 
-        @Test
-        func `The corpus holds every font that is listed as different`() throws {
-            let names = try Set(OTS.fonts.get().map(\.testDescription))
-            #expect(names.count == 237)
-            #expect(Set(OTS.differences.keys).subtracting(names).isEmpty)
-        }
-
-        @Test(.hang, arguments: try OTS.fonts.get())
-        func `A good font is read and a bad one refused, or its difference has a reason`(font: OTS.Font) throws {
-            let data = try font.data()
-            try #require(!data.isEmpty)
-            let differs: Bool
-            do {
-                let read = try ISO.`14496`.`22`.FontFile(data: data)
-                let outlines = Self.walk(read)
-                differs = font.kind == .bad || !outlines
-            } catch {
-                differs = font.kind == .good
+        @Test(.hang)
+        func `A good font is read and a bad one refused, whole or in an outline, but for the differences counted here`() async throws {
+            let fonts = try OTS.fonts.get()
+            var counts: [Difference: Int] = [:]
+            var read: Set<Swift.String> = []
+            var unexplained: [Swift.String] = []
+            let results = try await withThrowingTaskGroup(of: (OTS.Font, [Byte], Set<Refusal>).self) { group in
+                for font in fonts {
+                    group.addTask { @concurrent in
+                        let data = try font.data()
+                        return (font, data, Self.refusals(of: data))
+                    }
+                }
+                return try await group.reduce(into: []) { $0.append($1) }
             }
-            #expect(differs == (OTS.differences[font.testDescription] != nil))
+            for (font, data, refusals) in results {
+                try #require(!data.isEmpty)
+                if let difference = Difference(data: data, refusals: refusals, kind: font.kind) {
+                    counts[difference, default: 0] += 1
+                } else if font.kind == .bad, refusals.isEmpty {
+                    read.insert(font.name)
+                } else if font.kind == .good, !refusals.isEmpty {
+                    unexplained.append("\(font.name): \(refusals)")
+                }
+            }
+            #expect(fonts.count == 237)
+            #expect(unexplained == [])
+            #expect(counts == [.cff2: 23, .container: 2, .budget: 1])
+            #expect(
+                read == [
+                    "257a9ccbda162eec44796987d8e20fca32288029.otf", "2c0e35545cdb77c14e0ba9d2e05cb6ff616a4c24.ttf",
+                    "47b556f393b0988cf320b165512a97a5da128f05.ttf", "aaa547e080a88975362d55e3cc1e6c7c7f8b3aee.ttf",
+                    "be0273f99f24ad982fd655cfa8e36b4a3048ee8c.ttf", "eb44137aa49ccb9ea7aad127a8fdc6e155f20565.ttf",
+                    "edaf09c932e0582b1473384f66d5571da752a4d2.otf", "f80571b9ef07ca19dee1978b1796a98672a9e381.otf",
+                ]
+            )
         }
     }
 
     extension `OTS Tests` {
 
-        static func walk(_ font: ISO.`14496`.`22`.FontFile) -> Bool {
-            var outlines = true
+        enum Difference {
+            case cff2
+            case container
+            case budget
+
+            init?(data: [Byte], refusals: Set<Refusal>, kind: OTS.Kind) {
+                let signature = Swift.String(decoding: data.prefix(4).map(\.underlying), as: UTF8.self)
+                switch refusals {
+                case [.file] where kind == .good && ["wOFF", "ttcf"].contains(signature): self = .container
+                case [.outline(.unsupported(.cff2))]: self = .cff2
+                case [.outline(.budget)] where kind == .good: self = .budget
+                default: return nil
+                }
+            }
+        }
+
+        enum Refusal: Hashable {
+            case file
+            case outline(ISO.`14496`.`22`.Outline.Error)
+        }
+
+        static func refusals(of data: [Byte]) -> Set<Refusal> {
+            do throws(ISO.`14496`.`22`.FontFile.ParsingError) {
+                return walk(try ISO.`14496`.`22`.FontFile(data: data))
+            } catch {
+                return [.file]
+            }
+        }
+    }
+
+    extension `OTS Tests` {
+
+        static func walk(_ font: ISO.`14496`.`22`.FontFile) -> Set<Refusal> {
+            var refusals: Set<Refusal> = []
             for glyph in 0..<font.numGlyphs {
-                do {
+                do throws(ISO.`14496`.`22`.Outline.Error) {
                     _ = try font.outline(for: glyph)
                 } catch {
-                    outlines = false
+                    refusals.insert(.outline(error))
                 }
             }
             let pairs = min(font.numGlyphs, 64)
@@ -53,7 +101,7 @@
             do {
                 _ = try ISO.`14496`.`22`.FontSubsetter(fontFile: font).subset(characters: Set(characters))
             } catch {}
-            return outlines
+            return refusals
         }
     }
 #endif

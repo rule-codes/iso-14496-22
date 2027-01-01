@@ -3,9 +3,17 @@ public import Byte
 extension ISO.`14496`.`22`.FontFile {
 
     public init(data: [Byte]) throws(ParsingError) {
+        try self.init(data: data, directory: 0)
+    }
+
+    public init(_ member: ISO.`14496`.`22`.FontCollection.Member) throws(ParsingError) {
+        try self.init(data: member.data, directory: member.directory)
+    }
+
+    private init(data: [Byte], directory: Int) throws(ParsingError) {
         self.data = data
 
-        let bytes = ISO.`14496`.`22`.Bytes(data)
+        let bytes = ISO.`14496`.`22`.Bytes(data).from(directory)
         guard bytes.count >= 12 else {
             throw ParsingError.invalidData("File too small for offset table")
         }
@@ -212,6 +220,7 @@ extension ISO.`14496`.`22`.FontFile {
 
         var bestSubtableOffset: UInt32?
         var bestPriority = -1
+        var isBestDeprecated = false
 
         for index in 0..<numTables {
             guard let entry = bytes.part(at: 4 + index * 8, count: 8) else { break }
@@ -245,30 +254,17 @@ extension ISO.`14496`.`22`.FontFile {
             if priority > bestPriority {
                 bestPriority = priority
                 bestSubtableOffset = subtableOffset
+                isBestDeprecated = platformID == 0 && encodingID <= 2
             }
         }
 
         var unicodeMapping: [UInt32: UInt16] = [:]
 
         if let subtableOffset = bestSubtableOffset {
-            let subtable = bytes.from(Int(subtableOffset))
-            let format = try subtable.u16(0, or: ParsingError.invalidData("cmap subtable extends beyond file"))
-
-            switch format {
-            case 0:
-                unicodeMapping = try parseFormat0(subtable)
-
-            case 4:
-                unicodeMapping = try parseFormat4(subtable)
-
-            case 6:
-                unicodeMapping = try parseFormat6(subtable)
-
-            case 12:
-                unicodeMapping = try parseFormat12(subtable)
-
-            default:
-                throw ParsingError.unsupportedFormat("cmap format \(format)")
+            do throws(ParsingError) {
+                unicodeMapping = try parseSubtable(bytes.from(Int(subtableOffset)))
+            } catch {
+                guard isBestDeprecated else { throw error }
             }
         }
 
@@ -277,6 +273,17 @@ extension ISO.`14496`.`22`.FontFile {
             encodingRecords: encodingRecords,
             unicodeMapping: unicodeMapping
         )
+    }
+
+    private static func parseSubtable(_ subtable: ISO.`14496`.`22`.Bytes) throws(ParsingError) -> [UInt32: UInt16] {
+        let format = try subtable.u16(0, or: ParsingError.invalidData("cmap subtable extends beyond file"))
+        return switch format {
+        case 0: try parseFormat0(subtable)
+        case 4: try parseFormat4(subtable)
+        case 6: try parseFormat6(subtable)
+        case 12: try parseFormat12(subtable)
+        default: throw ParsingError.unsupportedFormat("cmap format \(format)")
+        }
     }
 
     private static func parseFormat0(_ subtable: ISO.`14496`.`22`.Bytes) throws(ParsingError) -> [UInt32: UInt16] {

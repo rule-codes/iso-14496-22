@@ -320,6 +320,16 @@ extension `FontFile+Parsing Tests` {
         }
     }
 
+    @Test(arguments: [0, 1, 2])
+    func `A damaged table of a deprecated Unicode encoding maps nothing`(encodingID: Int) throws {
+        let damaged = Self.format4(ends: [0x41, 0xFFFF], starts: [0x42, 0xFFFF], deltas: [0, 1], ranges: [0, 0])
+        #expect(try Self.mapping(platformID: 0, encodingID: encodingID, damaged).isEmpty)
+        #expect(try Self.mapping(platformID: 0, encodingID: encodingID, Self.format6) == [0x41: 1, 0x42: 2])
+        #expect(throws: ParsingError.invalidData("cmap format 4 segment ends before it starts")) {
+            try Self.mapping(platformID: 0, encodingID: 3, damaged)
+        }
+    }
+
     @Test
     func `Names are read for English, first record first, from the encodings that are known`() throws {
         let strings: [UInt8] = Build.tag("\0A\0BCD")

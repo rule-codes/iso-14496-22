@@ -4,13 +4,21 @@ extension ISO.`14496`.`22`.CFF {
 
     struct Charstring {
 
+        let version: Version
+
         let global: Index
 
         let local: Index?
 
+        let variations: Variations?
+
+        let variationIndex: Int
+
+        var scalars: [Double]?
+
         var stack: [Double] = []
 
-        var taken: UInt8 = 0
+        var taken: UInt16 = 0
 
         var transient = InlineArray<32, Double>(repeating: 0)
 
@@ -34,13 +42,25 @@ extension ISO.`14496`.`22`.CFF {
 
 extension ISO.`14496`.`22`.CFF.Charstring {
 
-    static let stackLimit = 48
-
     static let depthLimit = 10
 
     static let stemLimit = 96
 
-    mutating func run(_ code: ISO.`14496`.`22`.Bytes, depth: Int) throws(ISO.`14496`.`22`.Outline.Error) {
+    mutating func outline(_ code: ISO.`14496`.`22`.Bytes) throws(ISO.`14496`.`22`.Outline.Error) -> [Geometry<Double, ISO.`14496`.`22`.Unit>.Path.Subpath] {
+        switch version {
+        case .one:
+            try run(code, depth: 0)
+            guard ended else { throw .malformed }
+
+        case .two:
+            hasWidth = true
+            try run(code, depth: 0)
+            close()
+        }
+        return subpaths
+    }
+
+    private mutating func run(_ code: ISO.`14496`.`22`.Bytes, depth: Int) throws(ISO.`14496`.`22`.Outline.Error) {
         var rest = code
         while !rest.isEmpty, !ended {
             try work.spend()
@@ -67,8 +87,14 @@ extension ISO.`14496`.`22`.CFF.Charstring {
                 guard depth < Self.depthLimit else { throw .nesting }
                 try run(try index.object(Int(number) + index.bias), depth: depth + 1)
 
-            case 11:
+            case 11 where version == .one:
                 return
+
+            case 15 where version == .two:
+                try select()
+
+            case 16 where version == .two:
+                try blend()
 
             case 19, 20:
                 try stem()
@@ -88,13 +114,35 @@ extension ISO.`14496`.`22`.CFF.Charstring {
 extension ISO.`14496`.`22`.CFF.Charstring {
 
     private mutating func push(_ value: Double) throws(ISO.`14496`.`22`.Outline.Error) {
-        guard stack.count < Self.stackLimit else { throw .stack }
+        guard stack.count < version.stackLimit else { throw .stack }
         stack.append(value)
     }
 
     private mutating func pop() throws(ISO.`14496`.`22`.Outline.Error) -> Double {
         guard let value = stack.popLast() else { throw .stack }
         return value
+    }
+
+    private mutating func select() throws(ISO.`14496`.`22`.Outline.Error) {
+        guard let variations, scalars == nil else { throw .malformed }
+        guard let index = Int(exactly: try pop()), stack.isEmpty else { throw .stack }
+        scalars = try variations.scalars(index, work: &work)
+    }
+
+    private mutating func blend() throws(ISO.`14496`.`22`.Outline.Error) {
+        guard let variations else { throw .malformed }
+        let scalars = if let known = self.scalars { known } else { try variations.scalars(variationIndex, work: &work) }
+        self.scalars = scalars
+        guard let count = Int(exactly: try pop()), count >= 0, count <= stack.count / (scalars.count + 1) else { throw .stack }
+        try work.spend(count * scalars.count)
+        let values = stack.count - count * (scalars.count + 1)
+        let deltas = values + count
+        for value in 0..<count {
+            for (region, scalar) in scalars.enumerated() {
+                stack[values + value] += scalar * stack[deltas + value * scalars.count + region]
+            }
+        }
+        stack.removeLast(count * scalars.count)
     }
 
     private mutating func takeWidth(_ isPresent: Bool) throws(ISO.`14496`.`22`.Outline.Error) {
@@ -198,7 +246,7 @@ extension ISO.`14496`.`22`.CFF.Charstring {
             move(0, try take())
             guard remaining == 0 else { throw .stack }
 
-        case 14:
+        case 14 where version == .one:
             try takeWidth(stack.count % 2 == 1)
             guard remaining == 0 else { throw remaining == 4 ? .unsupported(.accent) : .stack }
             close()
@@ -274,6 +322,7 @@ extension ISO.`14496`.`22`.CFF.Charstring {
     }
 
     private mutating func escape(_ code: Int) throws(ISO.`14496`.`22`.Outline.Error) {
+        guard version == .one || (34...37).contains(code) else { throw .malformed }
         switch code {
         case 0:
             clear()

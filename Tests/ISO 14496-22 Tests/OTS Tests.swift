@@ -34,13 +34,16 @@
             }
             #expect(fonts.count == 237)
             #expect(unexplained == [])
-            #expect(counts == [.cff2: 23, .container: 2, .budget: 1])
+            #expect(counts == [.container: 2, .budget: 1])
             #expect(
                 read == [
                     "257a9ccbda162eec44796987d8e20fca32288029.otf", "2c0e35545cdb77c14e0ba9d2e05cb6ff616a4c24.ttf",
-                    "47b556f393b0988cf320b165512a97a5da128f05.ttf", "aaa547e080a88975362d55e3cc1e6c7c7f8b3aee.ttf",
-                    "be0273f99f24ad982fd655cfa8e36b4a3048ee8c.ttf", "eb44137aa49ccb9ea7aad127a8fdc6e155f20565.ttf",
-                    "edaf09c932e0582b1473384f66d5571da752a4d2.otf", "f80571b9ef07ca19dee1978b1796a98672a9e381.otf",
+                    "2f74c3cb404c60d9a46e883c88d6c10dc3562fad.otf", "41542b89c620cc3159dc2f29bd335d48136478da.otf",
+                    "47b556f393b0988cf320b165512a97a5da128f05.ttf", "927b4dc365aab682749294bc85bd195e4b74e034.otf",
+                    "975a2ba94ea4f520406e1dae2e99bd366b0b66c1.otf", "aaa547e080a88975362d55e3cc1e6c7c7f8b3aee.ttf",
+                    "be0273f99f24ad982fd655cfa8e36b4a3048ee8c.ttf", "d052cc5e62def2facb5772d1b38112779539ef0a.otf",
+                    "eb44137aa49ccb9ea7aad127a8fdc6e155f20565.ttf", "edaf09c932e0582b1473384f66d5571da752a4d2.otf",
+                    "f80571b9ef07ca19dee1978b1796a98672a9e381.otf",
                 ]
             )
         }
@@ -49,7 +52,6 @@
     extension `OTS Tests` {
 
         enum Difference {
-            case cff2
             case container
             case budget
 
@@ -57,7 +59,6 @@
                 let signature = Swift.String(decoding: data.prefix(4).map(\.underlying), as: UTF8.self)
                 switch refusals {
                 case [.file] where kind == .good && ["wOFF", "ttcf"].contains(signature): self = .container
-                case [.outline(.unsupported(.cff2))]: self = .cff2
                 case [.outline(.budget)] where kind == .good: self = .budget
                 default: return nil
                 }

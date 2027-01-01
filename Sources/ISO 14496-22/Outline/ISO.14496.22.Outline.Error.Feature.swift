@@ -5,7 +5,5 @@ extension ISO.`14496`.`22`.Outline.Error {
         case random
 
         case accent
-
-        case cff2
     }
 }

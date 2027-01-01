@@ -14,20 +14,25 @@ extension ISO.`14496`.`22`.CFF.Dictionary {
 
     static let subroutines = 19
 
+    static let variationIndex = 22
+
+    static let variationStore = 24
+
     static let charstringType = 0x0C06
 
     static let fontArray = 0x0C24
 
     static let fontSelect = 0x0C25
 
-    init(_ bytes: ISO.`14496`.`22`.Bytes) throws(ISO.`14496`.`22`.Outline.Error) {
+    init(_ bytes: ISO.`14496`.`22`.Bytes, version: ISO.`14496`.`22`.CFF.Version) throws(ISO.`14496`.`22`.Outline.Error) {
         var rest = bytes
         var operands: [Int] = []
         operands.reserveCapacity(48)
+        let lastOperator = version == .one ? 21 : Self.variationStore
         while !rest.isEmpty {
             let first = Int(try rest.next(or: ISO.`14496`.`22`.Outline.Error.malformed) as UInt8)
             switch first {
-            case 0...21:
+            case 0...lastOperator:
                 let key = first == 12 ? 0x0C00 | Int(try rest.next(or: ISO.`14496`.`22`.Outline.Error.malformed) as UInt8) : first
                 entries[key] = operands
                 operands.removeAll(keepingCapacity: true)
@@ -57,7 +62,7 @@ extension ISO.`14496`.`22`.CFF.Dictionary {
             default:
                 throw .malformed
             }
-            guard operands.count <= 48 else { throw .malformed }
+            guard operands.count <= version.stackLimit else { throw .malformed }
         }
     }
 

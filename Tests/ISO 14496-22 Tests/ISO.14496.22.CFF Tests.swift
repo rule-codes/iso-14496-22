@@ -300,7 +300,7 @@ extension `ISO.14496.22.CFF Tests` {
         }
 
         @Test
-        func `Random, the four-argument endchar and CFF2 are refused by name`() {
+        func `Random and the four-argument endchar are refused by name`() {
             #expect(throws: ISO.`14496`.`22`.Outline.Error.unsupported(.random)) { try Tests.outline(Tests.program([12, 23], Tests.endchar)) }
             #expect(throws: ISO.`14496`.`22`.Outline.Error.unsupported(.accent)) {
                 try Tests.outline(Tests.program(Tests.numbers(0, 0, 65, 96), Tests.endchar))
@@ -308,7 +308,6 @@ extension `ISO.14496.22.CFF Tests` {
             #expect(throws: ISO.`14496`.`22`.Outline.Error.unsupported(.accent)) {
                 try Tests.outline(Tests.program(Tests.numbers(500, 0, 0, 65, 96), Tests.endchar))
             }
-            #expect(throws: ISO.`14496`.`22`.Outline.Error.unsupported(.cff2)) { try Build.font(cff: [2, 0, 5, 0, 0]).outline(for: 0) }
         }
 
         @Test
@@ -345,7 +344,7 @@ extension `ISO.14496.22.CFF Tests` {
         @Test(arguments: [[30, 0xE2, 0xA2, 0x5F], [30, 0x25, 0xFF]] as [[UInt8]])
         func `A real number ends at its end nibble, so the next operand is read whole`(real: [UInt8]) throws {
             let data = Build.bytes(real + [144, 17])
-            let dictionary = try ISO.`14496`.`22`.CFF.Dictionary(ISO.`14496`.`22`.Bytes(data))
+            let dictionary = try ISO.`14496`.`22`.CFF.Dictionary(ISO.`14496`.`22`.Bytes(data), version: .one)
 
             #expect(dictionary.offset(17) == 5)
         }
@@ -531,7 +530,7 @@ extension `ISO.14496.22.CFF Tests` {
     @Suite
     struct `Dictionary numbers` {
         static func dictionary(_ data: [UInt8]) throws(ISO.`14496`.`22`.Outline.Error) -> ISO.`14496`.`22`.CFF.Dictionary {
-            try ISO.`14496`.`22`.CFF.Dictionary(ISO.`14496`.`22`.Bytes(Build.bytes(data)))
+            try ISO.`14496`.`22`.CFF.Dictionary(ISO.`14496`.`22`.Bytes(Build.bytes(data)), version: .one)
         }
 
         @Test(

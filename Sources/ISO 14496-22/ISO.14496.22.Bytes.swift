@@ -63,6 +63,11 @@ extension ISO.`14496`.`22`.Bytes {
     func u32<E: Swift::Error>(_ offset: Int, or error: E) throws(E) -> Int {
         Int(try integer(at: offset, or: error) as UInt32)
     }
+
+    func size<E: Swift::Error>(_ offset: Int, or error: E) throws(E) -> Int {
+        guard let size = Int(exactly: try integer(at: offset, or: error) as UInt32) else { throw error }
+        return size
+    }
 }
 
 extension ISO.`14496`.`22`.Bytes {

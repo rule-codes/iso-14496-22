@@ -27,7 +27,7 @@ extension ISO.`14496`.`22`.Outline {
 
     static func subpath(quadratic contour: [Point]) -> Geometry<Double, ISO.`14496`.`22`.Unit>.Path.Subpath? {
         guard contour.count > 1, let last = contour.last else { return nil }
-        let first = contour.firstIndex(where: \.isOnCurve)
+        let first = contour.firstIndex(where: { $0.isOnCurve })
         let start = first.map { contour[$0] } ?? last.midpoint(to: contour[0])
         let rest = first.map { contour.dropFirst($0 + 1) + contour.prefix($0) } ?? ArraySlice(contour)
 

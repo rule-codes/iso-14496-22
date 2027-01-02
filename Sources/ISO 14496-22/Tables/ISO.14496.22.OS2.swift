@@ -130,7 +130,7 @@ extension ISO.`14496`.`22`.OS2 {
             yStrikeoutSize: i16(26),
             yStrikeoutPosition: i16(28),
             sFamilyClass: i16(30),
-            panose: panose.storage.map(\.underlying),
+            panose: panose.storage.map({ $0.underlying }),
             ulUnicodeRange1: u32(42),
             ulUnicodeRange2: u32(46),
             ulUnicodeRange3: u32(50),
